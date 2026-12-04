@@ -181,7 +181,9 @@ td .patente,.patente{height:32px;max-width:none;background:none;padding:0}
 .cam{position:absolute;z-index:2;top:9px;left:13px;font:400 10px 'Share Tech Mono',monospace;color:var(--gold);background:rgba(0,0,0,.7);padding:1px 6px;letter-spacing:2px}
 .leg{position:absolute;z-index:2;left:0;right:0;bottom:0;padding:20px 14px 8px;font:400 11px 'Share Tech Mono',monospace;color:#fff;text-align:left;letter-spacing:1px;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:linear-gradient(0deg,rgba(0,0,0,.9),transparent)}
 @media(max-width:700px){.gal-tit{display:none}.gal-topo{justify-content:space-between}}
-@media(prefers-reduced-motion:reduce){.track,#galeria::before,.rec i{animation:none}.lane{overflow-x:auto;-webkit-mask-image:none;mask-image:none}}
+@media(prefers-reduced-motion:reduce){#galeria::before,.rec i{animation:none}}
+#galeria.parada .track{animation-play-state:paused}
+.pausa-btn{min-height:0;padding:2px 9px;font-size:12px;letter-spacing:1px;margin-left:10px}
 /* ampliar imagem */
 #lb{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.93);backdrop-filter:blur(6px);animation:lbfundo .25s}
 @keyframes lbfundo{from{opacity:0}}
@@ -570,8 +572,10 @@ function desenharGaleria(){
     el("div",{className:"gal-topo"},
       el("span",{className:"rec"}, el("i"), "REC"),
       el("span",{className:"gal-tit",textContent:"Registros de campo · capturas em serviço"}),
-      el("span",{id:"galhora"})),
-    faixa(0,false), itens.length >= 3 ? faixa(Math.floor(itens.length/2), true) : null);
+      el("span",{}, el("span",{id:"galhora"}), el("button",{type:"button",className:"pausa-btn",ariaLabel:"Pausar ou retomar a rolagem",
+        textContent:sec.classList.contains("parada") ? "▶" : "❚❚",
+        onclick:ev => { ev.currentTarget.textContent = sec.classList.toggle("parada") ? "▶" : "❚❚"; }}))),
+    faixa(0,false));
   relogio();
   if(!lbEl("lb").hidden){ lbIndice = Math.min(lbIndice, itens.length-1); mostrarLb(); }
 }
