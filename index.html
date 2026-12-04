@@ -16,7 +16,7 @@ h1{font:700 clamp(26px,5vw,44px)/1.15 Oswald,sans-serif;letter-spacing:2px;text-
 nav{display:flex;flex-wrap:wrap;justify-content:center;gap:2px;margin-top:20px}
 nav button{background:none;border:0;border-bottom:3px solid transparent;color:var(--dim);padding:10px 14px;border-radius:0}
 nav button.on{color:#fff;border-color:var(--red2)}
-main{width:100%;max-width:1000px;margin:0 auto;padding:24px 16px;flex:1}
+main{width:100%;max-width:1300px;margin:0 auto;padding:24px 16px;flex:1}
 h2{font:500 22px Oswald,sans-serif;text-transform:uppercase;margin:8px 0 14px;border-left:4px solid var(--red);padding-left:10px}
 button,input,select,textarea{font:600 15px Rajdhani,sans-serif;color:var(--text);background:#1a1a1e;border:1px solid var(--line);border-radius:4px;padding:9px 12px;max-width:100%}
 button{cursor:pointer;text-transform:uppercase;letter-spacing:1px}
@@ -30,7 +30,7 @@ textarea{width:100%;min-height:90px;resize:vertical;text-transform:none}
 .card p{white-space:pre-wrap}
 .meta{color:var(--dim);font-size:13px}
 .tag{display:inline-block;font-size:12px;font-weight:700;text-transform:uppercase;border:1px solid var(--line);border-radius:3px;padding:0 7px}
-.Ativo{color:#6fd08c}.Licença{color:#e6c15a}.Reserva{color:var(--dim)}
+.Ativo{color:#6fd08c}.Afastado{color:#e6c15a}.Inativo{color:#e87070}
 .filtros,.form,.acoes{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
 .filtros input{flex:1;min-width:200px}
 .form>input,.form>select{flex:1;min-width:150px}
@@ -72,6 +72,25 @@ nav button.on{border-color:var(--gold)}
 :focus-visible{outline-color:var(--gold)}
 .card{background:linear-gradient(160deg,#15130d,#0b0a08)}
 .card.urg{border-color:var(--red2)}
+/* símbolos */
+.simbolo{height:24px;max-width:80px;object-fit:contain;vertical-align:middle;background:#fff;border-radius:2px;padding:1px}
+.simbolos{display:flex;flex-wrap:wrap;gap:4px;min-width:60px;max-width:170px}
+th,td{padding:9px 8px}
+details{flex:1 1 100%;border:1px solid var(--line);border-radius:3px;padding:8px 10px}
+summary{cursor:pointer;color:var(--gold);text-transform:uppercase;letter-spacing:1px}
+.opcoes{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:6px;margin-top:10px}
+.opcoes label,.legenda div{display:flex;align-items:center;gap:8px;font-size:14px;line-height:1.25}
+.opcoes .simbolo,.legenda .simbolo{width:60px;flex:none}
+td .acoes{flex-wrap:nowrap;margin:0}
+td button{padding:6px 8px}
+/* hierarquia */
+.categoria{font:500 15px Oswald,sans-serif;text-transform:uppercase;letter-spacing:3px;text-align:center;color:#0a0a0a;background:var(--gold);padding:6px;margin:18px 0 6px;border-radius:2px}
+.posto{display:grid;grid-template-columns:90px 180px 1fr;gap:12px;align-items:center;background:#12100b;border:1px solid var(--line);padding:10px 12px;margin-bottom:4px}
+.posto strong{text-transform:uppercase;letter-spacing:1px}
+.divisa .simbolo{width:80px;height:36px;background:#000;padding:0}
+.nomes{display:flex;flex-wrap:wrap;gap:6px;overflow-wrap:anywhere}
+.nomes span{border:1px solid var(--line);border-radius:3px;padding:1px 8px}
+@media(max-width:600px){.posto{grid-template-columns:80px 1fr}.nomes{grid-column:1/-1}}
 </style>
 </head>
 <body>
@@ -89,12 +108,67 @@ nav button.on{border-color:var(--gold)}
 <script>
 const PADRAO = {
   membros:{}, avisos:{},
-  patentes:["Coronel","Tenente-Coronel","Major","Capitão","1º Tenente","2º Tenente","Aspirante","Subtenente","1º Sargento","2º Sargento","3º Sargento","Cabo","Soldado"],
+  patentes:["Coronel","Tenente-Coronel","Major","Capitão","1º Tenente","2º Tenente","Aspirante a Oficial","Subtenente","1º Sargento","2º Sargento","3º Sargento","Cabo","Soldado de 1ª Classe","Soldado de 2ª Classe"],
   regulamento:"MODELO — edite no administrativo.\n\n1. Respeite a hierarquia e os demais jogadores.\n2. Cumpra as regras do servidor.\n3. Avise o comando em caso de ausência prolongada.\n4. Use a comunicação por rádio com objetividade."
 };
-const ABAS = {avisos:"Avisos",membros:"Quadro de membros",hierarquia:"Hierarquia",regulamento:"Regulamento",admin:"Administrativo"};
+const ABAS = {avisos:"Avisos",membros:"Quadro de membros",hierarquia:"Hierarquia",regulamento:"Regulamento",informacoes:"Informações",admin:"Administrativo"};
 const DEMO_LOGIN = {email:"admin@demo.com", senha:"choque123"};
-const STATUS = ["Ativo","Licença","Reserva"];
+const CATALOGO = {
+ "laurea": {
+  "laurea-5": "Láurea de 5º Grau",
+  "laurea-4": "Láurea de 4º Grau",
+  "laurea-3": "Láurea de 3º Grau",
+  "laurea-2": "Láurea de 2º Grau",
+  "laurea-1": "Láurea de 1º Grau"
+ },
+ "condecoracoes": {
+  "medalha-1": "Medalha \"Brigadeiro Tobias\"",
+  "medalha-2": "Medalha \"Pedro Dias Campos\"",
+  "medalha-3": "Medalha de Valor Militar",
+  "medalha-4": "Medalha do Mérito Comunitário",
+  "medalha-5": "Medalha do Mérito da Inteligência Policial",
+  "medalha-6": "Medalha Mérito de Justiça e Disciplina",
+  "medalha-7": "Medalha \"Mérito do Comando de Policiamento da Capital\"",
+  "medalha-8": "Medalha do Mérito do Estado Maior da PMESP"
+ },
+ "cursos": {
+  "curso-1": "Curso Superior de Técnico de Polícia Ostensiva e Preservação da Ordem Pública",
+  "curso-2": "Curso Superior de Tecnólogo de Polícia Ostensiva e Preservação da Ordem Pública I",
+  "curso-3": "Curso Superior de Tecnólogo de Polícia Ostensiva e Preservação da Ordem Pública II",
+  "curso-4": "Curso Superior de Tecnólogo de Administração Policial-Militar",
+  "curso-5": "Bacharelado em Ciências Policiais de Segurança e Ordem Pública",
+  "curso-6": "Curso de Mestrado em Ciências Policiais de Segurança e Ordem Pública",
+  "curso-7": "Doutorado em Ciências Policiais de Segurança e Ordem Pública"
+ },
+ "especializacoes": {
+  "esp-1": "Patrulhamento Tático e Ações Especiais de Polícia",
+  "esp-2": "Distúrbios Civis",
+  "esp-3": "Força Tática",
+  "esp-4": "Docência de Direção Policial Preventiva",
+  "esp-5": "Negociação de Reféns",
+  "esp-6": "Gerenciamento de Crises",
+  "esp-7": "ROCAM",
+  "esp-8": "Docência para Tiro Defensivo - Giraldi",
+  "esp-9": "APH Tático",
+  "esp-10": "Atirador Designado",
+  "esp-11": "Ações Táticas Especiais",
+  "esp-12": "Operações Especiais",
+  "esp-13": "Combate ao Crime Organizado",
+  "esp-14": "Comunicação Social",
+  "esp-15": "Inteligência Policial",
+  "esp-16": "Polícia Judiciária Militar",
+  "esp-17": "Polícia Montada",
+  "esp-18": "Recursos Humanos"
+ }
+};
+const GRUPOS = {laurea:"Láurea",condecoracoes:"Condecorações",cursos:"Cursos",especializacoes:"Especialização"};
+const SIMBOLO = {"Coronel":"coronel","Tenente-Coronel":"tenente-coronel","Major":"major","Capitão":"capitao","1º Tenente":"tenente1","2º Tenente":"tenente2","Aspirante a Oficial":"aspirante","Aspirante":"aspirante","Subtenente":"subtenente","1º Sargento":"sargento1","2º Sargento":"sargento2","3º Sargento":"sargento3","Cabo":"cabo","Soldado de 1ª Classe":"soldado","Soldado":"soldado"};
+const CATEGORIA = {coronel:"Oficiais superiores","tenente-coronel":"Oficiais superiores",major:"Oficiais superiores",capitao:"Oficiais intermediários",tenente1:"Oficiais subalternos",tenente2:"Oficiais subalternos",aspirante:"Praça especial",subtenente:"Praças graduados",sargento1:"Praças graduados",sargento2:"Praças graduados",sargento3:"Praças graduados",cabo:"Praças",soldado:"Praças"};
+const icone = (arquivo, nome) => el("img",{src:`img/simbolos/${arquivo}.png`,alt:nome,title:nome,className:"simbolo"});
+const insignia = p => SIMBOLO[p] ? icone("pat-"+SIMBOLO[p], p) : "—";
+const itensDe = (m, g) => Object.values([m[g] || []].flat()).filter(k => CATALOGO[g][k]);
+const icones = (m, g) => { const v = itensDe(m,g); return v.length ? el("div",{className:"simbolos"}, v.map(k => icone(k, CATALOGO[g][k]))) : "—"; };
+const STATUS = ["Ativo","Inativo","Afastado"];
 const CFG = window.FIREBASE_CONFIG || {};
 const DEMO = !CFG.apiKey || !CFG.databaseURL;
 let dados = structuredClone(PADRAO), aba = "avisos", admin = false, usuario = null, editM = null, editA = null, busca = "", filtro = "";
@@ -136,16 +210,27 @@ const avisos = () => lista(dados.avisos).sort((a,b) => (b.urgente?1:0)-(a.urgent
 
 function tabela(itens, editar){
   if(!itens.length) return vazio("Nenhum membro encontrado.");
-  const cab = ["Patente","Nome","ID","Função","Situação"].concat(editar ? ["Ações"] : []);
+  const cab = ["ID","Nome e sobrenome","Patente","Símbolo",...Object.values(GRUPOS),"Frequência"].concat(editar ? ["Ações"] : []);
   return el("div",{className:"tabela"}, el("table",{},
     el("thead",{}, el("tr",{}, cab.map(c => el("th",{textContent:c})))),
     el("tbody",{}, itens.map(m => el("tr",{},
-      [m.patente,m.nome,m.rg,m.funcao].map(v => el("td",{textContent:v})),
+      [m.rg,m.nome,m.patente].map(v => el("td",{textContent:v})),
+      el("td",{}, insignia(m.patente)),
+      Object.keys(GRUPOS).map(g => el("td",{}, icones(m,g))),
       el("td",{}, el("span",{className:"tag "+m.status,textContent:m.status})),
-      editar && el("td",{},
+      editar && el("td",{}, el("div",{className:"acoes"},
         botao("▲",() => mover(m,-1)), botao("▼",() => mover(m,1)),
         botao("Editar",() => { editM = m.id; desenhar(); scrollTo(0,0); }),
-        botao("Remover",() => confirm("Remover "+m.nome+"?") && salvar("membros/"+m.id, null))))))));
+        botao("Remover",() => confirm("Remover "+m.nome+"?") && salvar("membros/"+m.id, null)))))))));
+}
+// caixas de marcação de láurea, condecorações, cursos e especializações
+function escolhas(m, g){
+  const marcados = itensDe(m,g), unico = g === "laurea";
+  const opcao = (k, nome) => el("label",{},
+    el("input",{type:unico ? "radio" : "checkbox",name:g,value:k,checked:k ? marcados.includes(k) : !marcados.length}),
+    k ? icone(k,nome) : null, nome);
+  return el("details",{}, el("summary",{textContent:GRUPOS[g] + (marcados.length ? ` (${marcados.length})` : "")}),
+    el("div",{className:"opcoes"}, unico ? opcao("","Sem láurea") : null, Object.entries(CATALOGO[g]).map(([k,n]) => opcao(k,n))));
 }
 // ▲ promove, ▼ rebaixa
 function mover(m, passo){
@@ -161,7 +246,7 @@ const telas = {
   membros(){
     const area = el("div");
     const filtrar = () => area.replaceChildren(tabela(membros().filter(m =>
-      (!filtro || m.patente === filtro) && (m.nome+" "+m.rg+" "+m.funcao).toLowerCase().includes(busca.toLowerCase()))));
+      (!filtro || m.patente === filtro) && (m.nome+" "+m.rg+" "+m.patente+" "+Object.keys(GRUPOS).flatMap(g => itensDe(m,g).map(k => CATALOGO[g][k])).join(" ")).toLowerCase().includes(busca.toLowerCase()))));
     const s = el("select",{ariaLabel:"Filtrar por patente",onchange:e => { filtro = e.target.value; filtrar(); }},
       el("option",{value:"",textContent:"Todas as patentes"}), patentes().map(p => el("option",{value:p,textContent:p})));
     s.value = filtro;
@@ -169,18 +254,31 @@ const telas = {
     const t = membros();
     return [titulo("Quadro de membros"),
       el("p",{className:"meta",textContent:`${t.length} membro(s) · ${t.filter(m => m.status==="Ativo").length} ativo(s)`}),
-      el("div",{className:"filtros"}, el("input",{type:"search",placeholder:"Buscar por nome, ID ou função",value:busca,oninput:e => { busca = e.target.value; filtrar(); }}), s),
+      el("div",{className:"filtros"}, el("input",{type:"search",placeholder:"Buscar por nome, ID, patente ou curso",value:busca,oninput:e => { busca = e.target.value; filtrar(); }}), s),
       area];
   },
   hierarquia(){
-    return [titulo("Hierarquia e patentes"), patentes().map((p,i) => {
-      const n = membros().filter(m => m.patente === p);
-      return el("div",{className:"card"}, el("h3",{textContent:`${i+1}. ${p}`}),
-        el("div",{className:"meta",textContent:n.length ? n.map(m => m.nome).join(" · ") : "Vago"}));
-    })];
+    const todos = membros(), saida = [titulo("Hierarquia e patentes")];
+    let anterior = "";
+    for(const p of patentes()){
+      const cat = CATEGORIA[SIMBOLO[p]] || (p.startsWith("Soldado") ? "Praças" : "Outras patentes");
+      if(cat !== anterior) saida.push(el("h3",{className:"categoria",textContent:cat}));
+      anterior = cat;
+      const n = todos.filter(m => m.patente === p);
+      saida.push(el("div",{className:"posto"},
+        el("div",{className:"divisa"}, SIMBOLO[p] ? insignia(p) : null),
+        el("strong",{textContent:p}),
+        el("div",{className:n.length ? "nomes" : "nomes meta"},
+          n.length ? n.map(m => el("span",{textContent:`${m.rg} · ${m.nome}`})) : "Vago")));
+    }
+    return saida;
   },
   regulamento(){
     return [titulo("Regulamento"), el("div",{className:"card"}, el("p",{textContent:dados.regulamento}))];
+  },
+  informacoes(){
+    return [titulo("Informações"), Object.entries(GRUPOS).map(([g,t]) => el("div",{className:"card legenda"},
+      el("h3",{textContent:t}), el("div",{className:"opcoes"}, Object.entries(CATALOGO[g]).map(([k,n]) => el("div",{}, icone(k,n), n)))))];
   },
   login(){
     if(usuario && !admin) return [titulo("Administrativo"), vazio("Esta conta não tem permissão de administrador. UID: " + usuario.uid)];
@@ -196,12 +294,15 @@ const telas = {
   admin(){
     const m = (dados.membros || {})[editM] || {};
     const formM = el("form",{className:"form card",onsubmit:async e => {
-        e.preventDefault(); const v = Object.fromEntries(new FormData(e.target));
+        e.preventDefault(); const fd = new FormData(e.target), v = Object.fromEntries(fd);
+        for(const g of ["condecoracoes","cursos","especializacoes"]) v[g] = fd.getAll(g);
         const id = editM || novoId(); editM = null;
         if(!await salvar("membros/"+id, v)) editM = id;
       }},
-      campo("nome","Nome",m.nome), campo("rg","ID no jogo",m.rg), selecao("patente",[...new Set([...patentes(), m.patente].filter(Boolean))],m.patente || patentes().at(-1)),
-      campo("funcao","Função",m.funcao), selecao("status",STATUS,m.status),
+      campo("rg","ID",m.rg), campo("nome","Nome e sobrenome",m.nome),
+      selecao("patente",[...new Set([...patentes(), m.patente].filter(Boolean))],m.patente || patentes().at(-1)),
+      selecao("status",STATUS,STATUS.includes(m.status) ? m.status : "Ativo"),
+      Object.keys(GRUPOS).map(g => escolhas(m,g)),
       el("button",{className:"pri",textContent:editM ? "Salvar alterações" : "Adicionar membro"}),
       editM && botao("Cancelar",() => { editM = null; desenhar(); }));
     const a = (dados.avisos || {})[editA] || {};
