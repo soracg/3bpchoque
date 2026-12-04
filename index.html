@@ -151,6 +151,58 @@ td .patente,.patente{height:32px;max-width:none;background:none;padding:0}
 .divisa .patente{width:96px;height:48px}
 .divisa .simbolo{width:96px;height:48px;background:none}
 .posto{grid-template-columns:96px 1fr}
+
+/* ===== rodapé: registros de campo (capturas do jogo) ===== */
+#galeria{position:relative;margin-top:28px;padding:14px 0 20px;background:linear-gradient(180deg,rgba(252,196,12,.06),transparent 45%),#050505;border-top:2px solid var(--gold);overflow:hidden;--g:14px}
+#galeria::before{content:"";position:absolute;top:-2px;left:-30%;height:2px;width:30%;background:linear-gradient(90deg,transparent,#fff7c7,transparent);animation:galvarre 5s linear infinite;pointer-events:none;z-index:3}
+@keyframes galvarre{to{left:100%}}
+.gal-topo{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 16px 10px;font:400 12px 'Share Tech Mono',monospace;letter-spacing:2px;text-transform:uppercase;color:var(--dim)}
+.gal-tit{flex:1;text-align:center;color:var(--gold);font:500 13px Oswald,sans-serif;letter-spacing:4px;text-shadow:0 0 14px rgba(252,196,12,.45)}
+.rec{display:inline-flex;align-items:center;gap:7px;color:#ff5a5a}
+.rec i{width:10px;height:10px;border-radius:50%;background:#ff2b2b;box-shadow:0 0 10px #ff2b2b;animation:galrec 1.2s steps(2,start) infinite}
+@keyframes galrec{to{visibility:hidden}}
+.lane{--h:clamp(120px,16vw,190px);overflow:hidden;padding:12px 0;-webkit-mask-image:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent);mask-image:linear-gradient(90deg,transparent,#000 9%,#000 91%,transparent)}
+.lane.volta{--h:clamp(96px,12vw,142px);padding-top:2px}
+.track{display:flex;width:max-content;animation:galrola var(--dur,60s) linear infinite;will-change:transform}
+.volta .track{animation-direction:reverse}
+@keyframes galrola{to{transform:translateX(-50%)}}
+.grupo{display:flex;gap:var(--g);padding-right:var(--g)}
+.lane:hover .track,.lane:focus-within .track,#galeria.pausa .track{animation-play-state:paused}
+.quadro{position:relative;flex:none;display:block;height:var(--h);aspect-ratio:16/9;min-height:0;padding:0;border:1px solid #5c4a08;border-radius:3px;background:#000;overflow:hidden;letter-spacing:0;text-transform:none;transition:transform .3s,box-shadow .3s,border-color .3s}
+.quadro img{width:100%;height:100%;object-fit:cover;display:block;filter:saturate(.75) brightness(.7) contrast(1.08);transition:filter .35s,transform .6s}
+.quadro::before{content:"";position:absolute;inset:6px;z-index:1;pointer-events:none;background-repeat:no-repeat;
+ background-image:linear-gradient(var(--gold),var(--gold)),linear-gradient(var(--gold),var(--gold)),linear-gradient(var(--gold),var(--gold)),linear-gradient(var(--gold),var(--gold)),linear-gradient(var(--gold),var(--gold)),linear-gradient(var(--gold),var(--gold)),linear-gradient(var(--gold),var(--gold)),linear-gradient(var(--gold),var(--gold));
+ background-size:14px 2px,2px 14px,14px 2px,2px 14px,14px 2px,2px 14px,14px 2px,2px 14px;
+ background-position:0 0,0 0,100% 0,100% 0,0 100%,0 100%,100% 100%,100% 100%}
+.quadro::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.2) 0 1px,transparent 1px 3px),radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.55))}
+.quadro:hover,.quadro:focus-visible{transform:translateY(-5px) scale(1.05);border-color:var(--gold);box-shadow:0 12px 30px rgba(0,0,0,.75),0 0 24px rgba(252,196,12,.4);z-index:2}
+.quadro:hover img,.quadro:focus-visible img{filter:none;transform:scale(1.08)}
+.quadro:hover::after,.quadro:focus-visible::after{opacity:.35}
+.cam{position:absolute;z-index:2;top:9px;left:13px;font:400 10px 'Share Tech Mono',monospace;color:var(--gold);background:rgba(0,0,0,.7);padding:1px 6px;letter-spacing:2px}
+.leg{position:absolute;z-index:2;left:0;right:0;bottom:0;padding:20px 14px 8px;font:400 11px 'Share Tech Mono',monospace;color:#fff;text-align:left;letter-spacing:1px;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:linear-gradient(0deg,rgba(0,0,0,.9),transparent)}
+@media(max-width:700px){.gal-tit{display:none}.gal-topo{justify-content:space-between}}
+@media(prefers-reduced-motion:reduce){.track,#galeria::before,.rec i{animation:none}.lane{overflow-x:auto;-webkit-mask-image:none;mask-image:none}}
+/* ampliar imagem */
+#lb{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.93);backdrop-filter:blur(6px);animation:lbfundo .25s}
+@keyframes lbfundo{from{opacity:0}}
+#lb figure{margin:0;max-width:92vw;text-align:center}
+#lb img{max-width:92vw;max-height:78vh;display:block;margin:0 auto;border:1px solid var(--gold);border-radius:3px;box-shadow:0 0 70px rgba(252,196,12,.25)}
+#lb img.troca{animation:lbin .35s}
+@keyframes lbin{from{opacity:0;transform:scale(.96)}}
+#lbc{margin-top:14px;font:400 14px 'Share Tech Mono',monospace;letter-spacing:2px;color:var(--gold);text-transform:uppercase}
+.lbb{position:absolute;width:52px;height:52px;min-height:0;padding:0;border-radius:50%;font-size:26px;line-height:1;background:rgba(0,0,0,.6)}
+#lbx{top:14px;right:14px}
+#lbp,#lbn{top:50%;transform:translateY(-50%)}
+#lbp{left:14px}#lbn{right:14px}
+@media(max-width:700px){.lbb{width:44px;height:44px;min-height:0}#lbp,#lbn{top:auto;bottom:18px;transform:none}}
+/* admin do rodapé */
+.gal-cfg{display:flex;flex-wrap:wrap;gap:14px;align-items:center}
+.gal-cfg label{display:flex;align-items:center;gap:8px}
+.gal-adm{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;margin-top:12px}
+.gal-item{margin:0;display:flex;flex-direction:column;gap:8px;padding:10px}
+.gal-item img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:3px;border:1px solid var(--line)}
+.gal-item .acoes{margin:0;display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.gal-item .acoes button:last-child{grid-column:1/-1}
 </style>
 </head>
 <body>
@@ -163,11 +215,18 @@ td .patente,.patente{height:32px;max-width:none;background:none;padding:0}
   <nav id="nav"></nav>
 </header>
 <main id="main"><p class="meta">Carregando…</p></main>
+<section id="galeria" aria-label="Registros de campo: capturas feitas dentro do jogo" hidden></section>
 <footer>Site de roleplay (jogo), sem qualquer vínculo com a Polícia Militar do Estado de São Paulo ou outro órgão oficial.</footer>
+<div id="lb" role="dialog" aria-modal="true" aria-label="Imagem ampliada" hidden>
+  <button type="button" class="lbb" id="lbx" aria-label="Fechar">✕</button>
+  <button type="button" class="lbb" id="lbp" aria-label="Imagem anterior">‹</button>
+  <figure><img id="lbi" alt=""><figcaption id="lbc"></figcaption></figure>
+  <button type="button" class="lbb" id="lbn" aria-label="Próxima imagem">›</button>
+</div>
 <script src="config.js"></script>
 <script>
 const PADRAO = {
-  membros:{}, avisos:{}, estagio:{},
+  membros:{}, avisos:{}, estagio:{}, rodape:{}, rodapeCfg:{},
   patentes:["Coronel","Tenente-Coronel","Major","Capitão","1º Tenente","2º Tenente","Aspirante a Oficial","Subtenente","1º Sargento","2º Sargento","3º Sargento","Cabo","Soldado de 1ª Classe","Soldado de 2ª Classe"],
   regulamento:"MODELO — edite no administrativo.\n\n1. Respeite a hierarquia e os demais jogadores.\n2. Cumpra as regras do servidor.\n3. Avise o comando em caso de ausência prolongada.\n4. Use a comunicação por rádio com objetividade."
 };
@@ -313,18 +372,18 @@ function mover(m, passo){
 // ---------- imagem dos avisos ----------
 const imagemSegura = u => typeof u === "string" && /^(data:image\/(jpeg|png|webp|gif);base64,|https:\/\/)/i.test(u);
 // reduz a imagem para caber no banco de dados (sem precisar do Firebase Storage)
-async function reduzirImagem(arquivo){
+async function reduzirImagem(arquivo, maximo = 1280, limite = 400000){
   if(!arquivo.type.startsWith("image/")) throw new Error("O arquivo não é uma imagem.");
   const url = URL.createObjectURL(arquivo);
   try {
     const img = new Image(); img.src = url; await img.decode();
-    let lado = 1280, saida;
+    let lado = maximo, saida;
     do {
       const f = Math.min(1, lado / Math.max(img.naturalWidth, img.naturalHeight));
       const c = el("canvas",{width:Math.max(1,Math.round(img.naturalWidth*f)),height:Math.max(1,Math.round(img.naturalHeight*f))});
       const x = c.getContext("2d"); x.fillStyle = "#111"; x.fillRect(0,0,c.width,c.height); x.drawImage(img,0,0,c.width,c.height);
       saida = c.toDataURL("image/jpeg",0.82); lado = Math.round(lado*0.8);
-    } while(saida.length > 400000);
+    } while(saida.length > limite);
     return saida;
   } finally { URL.revokeObjectURL(url); }
 }
@@ -473,6 +532,148 @@ function telaEstagio(){
     area];
 }
 
+// ---------- rodapé: registros de campo ----------
+const RODAPE_MAX = 30;
+const lbEl = id => document.getElementById(id);
+const itensRodape = () => lista(dados.rodape).filter(x => imagemSegura(x.imagem)).sort((a,b) => (a.ordem||0)-(b.ordem||0));
+let galAssinatura = "", galItens = [], lbIndice = 0, lbGatilho = null;
+
+const relogio = () => { const h = lbEl("galhora"); if(h) h.textContent = new Date().toLocaleString("pt-BR",{hour12:false}).replace(",", " ·"); };
+setInterval(relogio, 1000);
+
+function desenharGaleria(){
+  const sec = lbEl("galeria"), cfg = dados.rodapeCfg || {};
+  const itens = cfg.ativo === false ? [] : itensRodape();
+  const alvo = Math.ceil(innerWidth / 170) + 1;
+  const ass = JSON.stringify([cfg.velocidade, alvo, itens.map(x => [x.id, x.ordem, x.legenda, x.imagem.length])]);
+  if(ass === galAssinatura) return;            // só refaz quando algo mudou, para a rolagem não reiniciar
+  galAssinatura = ass; galItens = itens;
+  sec.hidden = !itens.length;
+  if(!itens.length){ sec.replaceChildren(); if(!lbEl("lb").hidden) fecharGaleria(); return; }
+  const seg = {lenta:9, normal:6, rapida:3.5}[cfg.velocidade] || 6;   // segundos por quadro
+  const faixa = (giro, volta) => {
+    const base = itens.slice(giro).concat(itens.slice(0, giro)), meia = [];
+    while(meia.length < alvo) meia.push(...base);
+    const grupo = copia => el("div",{className:"grupo",...(copia ? {ariaHidden:"true"} : {})}, meia.map((x,i) => {
+      const idx = (giro + i % itens.length) % itens.length;
+      return el("button",{type:"button",className:"quadro",tabIndex:copia || i >= itens.length ? -1 : 0,
+          ariaLabel:"Ampliar imagem " + (idx+1) + (x.legenda ? ": " + x.legenda : ""),
+          onclick:ev => abrirGaleria(idx, ev.currentTarget)},
+        el("img",{src:x.imagem,alt:"",draggable:false}),
+        el("span",{className:"cam",textContent:"CAM " + String(idx+1).padStart(2,"0")}),
+        x.legenda ? el("span",{className:"leg",textContent:x.legenda}) : null);
+    }));
+    return el("div",{className:"lane" + (volta ? " volta" : "")},
+      el("div",{className:"track",style:"--dur:" + (meia.length * seg * (volta ? 1.3 : 1)) + "s"}, grupo(false), grupo(true)));
+  };
+  sec.replaceChildren(
+    el("div",{className:"gal-topo"},
+      el("span",{className:"rec"}, el("i"), "REC"),
+      el("span",{className:"gal-tit",textContent:"Registros de campo · capturas em serviço"}),
+      el("span",{id:"galhora"})),
+    faixa(0,false), itens.length >= 3 ? faixa(Math.floor(itens.length/2), true) : null);
+  relogio();
+  if(!lbEl("lb").hidden){ lbIndice = Math.min(lbIndice, itens.length-1); mostrarLb(); }
+}
+function mostrarLb(){
+  const n = galItens.length, x = galItens[lbIndice]; if(!x) return;
+  const img = lbEl("lbi"); img.src = x.imagem; img.alt = x.legenda || "Captura do jogo";
+  img.classList.remove("troca"); void img.offsetWidth; img.classList.add("troca");
+  lbEl("lbc").textContent = String(lbIndice+1).padStart(2,"0") + " / " + String(n).padStart(2,"0") + (x.legenda ? " — " + x.legenda : "");
+  lbEl("lbp").hidden = lbEl("lbn").hidden = n < 2;
+}
+function abrirGaleria(i, gatilho){
+  lbIndice = i; lbGatilho = gatilho; mostrarLb();
+  lbEl("lb").hidden = false; document.body.style.overflow = "hidden";
+  lbEl("galeria").classList.add("pausa"); lbEl("lbx").focus();
+}
+function fecharGaleria(){
+  lbEl("lb").hidden = true; document.body.style.overflow = ""; lbEl("galeria").classList.remove("pausa");
+  lbEl("lbi").removeAttribute("src");
+  if(lbGatilho && lbGatilho.isConnected) lbGatilho.focus();
+}
+const passoLb = d => { if(!galItens.length) return; lbIndice = (lbIndice + d + galItens.length) % galItens.length; mostrarLb(); };
+lbEl("lbx").onclick = fecharGaleria;
+lbEl("lbp").onclick = () => passoLb(-1);
+lbEl("lbn").onclick = () => passoLb(1);
+lbEl("lb").onclick = e => { if(e.target === lbEl("lb") || e.target.tagName === "FIGURE") fecharGaleria(); };
+addEventListener("keydown", e => {
+  if(lbEl("lb").hidden) return;
+  if(e.key === "Escape") fecharGaleria();
+  else if(e.key === "ArrowLeft") passoLb(-1);
+  else if(e.key === "ArrowRight") passoLb(1);
+  else if(e.key === "Tab"){
+    const b = [...lbEl("lb").querySelectorAll("button")].filter(x => !x.hidden), i = b.indexOf(document.activeElement);
+    e.preventDefault(); b[(i + (e.shiftKey ? -1 : 1) + b.length) % b.length].focus();
+  }
+});
+let toqueX = null;
+lbEl("lb").addEventListener("touchstart", e => { toqueX = e.touches[0].clientX; }, {passive:true});
+lbEl("lb").addEventListener("touchend", e => {
+  if(toqueX === null) return;
+  const d = e.changedTouches[0].clientX - toqueX; toqueX = null;
+  if(Math.abs(d) > 50) passoLb(d < 0 ? 1 : -1);
+});
+let timerRedim; addEventListener("resize", () => { clearTimeout(timerRedim); timerRedim = setTimeout(desenharGaleria, 250); });
+
+// admin: aba "Rodapé"
+async function enviarRodape(arquivos, zona){
+  arquivos = arquivos.filter(a => a.type.startsWith("image/"));
+  if(!arquivos.length) return alert("Escolha arquivos de imagem (JPG, PNG ou WEBP).");
+  const vagas = Math.max(0, RODAPE_MAX - lista(dados.rodape).length);
+  if(arquivos.length > vagas){ alert(`O rodapé comporta ${RODAPE_MAX} imagens. Serão enviadas só ${vagas}.`); arquivos = arquivos.slice(0, vagas); }
+  if(!arquivos.length) return;
+  zona.disabled = true;
+  const prontas = [];
+  for(const [i,a] of arquivos.entries()){
+    zona.textContent = `Processando ${i+1}/${arquivos.length}…`;
+    try { prontas.push(await reduzirImagem(a, 1280, 260000)); }
+    catch(e){ alert(`Não consegui ler "${a.name}". Use JPG, PNG ou WEBP.`); }
+  }
+  const base = Date.now();
+  for(const [i,imagem] of prontas.entries())
+    if(!await salvar("rodape/" + novoId(), {imagem, legenda:"", ordem:base+i, criado:base})) break;
+  desenhar();
+}
+async function moverRodape(itens, i, passo){
+  const j = i + passo; if(j < 0 || j >= itens.length) return;
+  const novo = [...itens]; [novo[i], novo[j]] = [novo[j], novo[i]];
+  for(const [k,x] of novo.entries()){
+    const ordem = (k+1) * 1000;
+    if(x.ordem !== ordem){ const {id, ...v} = x; if(!await salvar("rodape/" + id, {...v, ordem})) return; }
+  }
+}
+function telaRodape(){
+  const itens = lista(dados.rodape).sort((a,b) => (a.ordem||0)-(b.ordem||0)), cfg = dados.rodapeCfg || {};
+  const mb = itens.reduce((s,x) => s + (x.imagem || "").length, 0) * 0.75 / 1048576;
+  const arquivo = el("input",{type:"file",accept:"image/*",multiple:true,hidden:true,onchange:e => e.target.files.length && enviarRodape([...e.target.files], zona)});
+  const zona = el("button",{type:"button",className:"zona",textContent:"Arraste as capturas do jogo aqui ou toque para escolher (pode ser várias de uma vez)",onclick:() => arquivo.click(),
+    ondragover:e => { e.preventDefault(); zona.classList.add("sobre"); },
+    ondragleave:() => zona.classList.remove("sobre"),
+    ondrop:e => { e.preventDefault(); zona.classList.remove("sobre"); enviarRodape([...e.dataTransfer.files], zona); }});
+  const vel = el("select",{ariaLabel:"Velocidade da rolagem",onchange:e => salvar("rodapeCfg",{...cfg, velocidade:e.target.value})},
+    [["lenta","Lenta"],["normal","Normal"],["rapida","Rápida"]].map(([v,t]) => el("option",{value:v,textContent:t})));
+  vel.value = cfg.velocidade || "normal";
+  const ativo = el("input",{type:"checkbox",checked:cfg.ativo !== false,onchange:e => salvar("rodapeCfg",{...cfg, ativo:e.target.checked})});
+  return [titulo("Imagens do rodapé"),
+    el("div",{className:"card"},
+      el("p",{className:"meta",textContent:"As imagens passam em loop no rodapé de todas as abas do site. Clicar numa imagem abre ela em tela cheia."}),
+      el("div",{className:"gal-cfg"},
+        el("label",{}, ativo, " Exibir rodapé no site"),
+        el("label",{}, "Velocidade: ", vel),
+        el("span",{className:"meta",textContent:`${itens.length}/${RODAPE_MAX} imagens · ${mb.toFixed(1).replace(".",",")} MB`}))),
+    el("div",{className:"card imagem-campo",onpaste:e => { const f = [...e.clipboardData.files]; if(f.length){ e.preventDefault(); enviarRodape(f, zona); } }},
+      zona, arquivo,
+      el("p",{className:"meta",textContent:"Dica: dá para colar (Ctrl+V) um print direto aqui. Cada imagem é reduzida automaticamente (até 1280 px) antes de salvar."})),
+    itens.length ? el("div",{className:"gal-adm"}, itens.map((x,i) => el("div",{className:"card gal-item"},
+      imagemSegura(x.imagem) ? el("img",{src:x.imagem,alt:x.legenda || "Imagem " + (i+1)}) : null,
+      el("input",{value:x.legenda || "",maxLength:60,placeholder:"Legenda (opcional)",ariaLabel:"Legenda da imagem " + (i+1),
+        onchange:e => { const {id, ...v} = x; salvar("rodape/" + id, {...v, legenda:e.target.value.trim()}); }}),
+      el("div",{className:"acoes"},
+        botao("◀",() => moverRodape(itens,i,-1)), botao("▶",() => moverRodape(itens,i,1)),
+        botao("Remover",() => confirm("Remover esta imagem do rodapé?") && salvar("rodape/" + x.id, null)))))) : vazio("Nenhuma imagem no rodapé ainda.")];
+}
+
 const telas = {
   estagio: telaEstagio,
   avaliar: telaAvaliar,
@@ -565,7 +766,7 @@ const telas = {
     const areaAdm = el("div");
     const filtrarAdm = () => areaAdm.replaceChildren(tabela(membros().filter(x => (x.nome+" "+x.rg+" "+x.patente).toLowerCase().includes(buscaAdm.toLowerCase())), true));
     filtrarAdm();
-    const menu = el("div",{className:"secoes"}, ["Membros","Avisos","Patentes","Regulamento"].map(n =>
+    const menu = el("div",{className:"secoes"}, ["Membros","Avisos","Patentes","Regulamento","Rodapé"].map(n =>
       botao(n,() => { secao = n; desenhar(); }, n === secao ? "pri" : "")));
     const partes = {
       Membros: () => [titulo(editM ? "Editar membro" : "Novo membro"), formM,
@@ -578,7 +779,8 @@ const telas = {
         if(await salvar("patentes", p)) alert("Patentes salvas.");
       },"pri"))],
       Regulamento: () => [titulo("Regulamento"),
-      el("div",{className:"card"}, reg, botao("Salvar regulamento",async () => { if(await salvar("regulamento", reg.value)) alert("Regulamento salvo."); },"pri"))]
+      el("div",{className:"card"}, reg, botao("Salvar regulamento",async () => { if(await salvar("regulamento", reg.value)) alert("Regulamento salvo."); },"pri"))],
+      "Rodapé": telaRodape
     };
     return [menu, partes[secao]()];
   }
@@ -599,6 +801,7 @@ function desenhar(){
     botao(t,() => ir(k), k === aba ? "on" : "")));
   document.getElementById("nav").scrollLeft = rolagem;
   document.getElementById("main").replaceChildren(...[telas[aba]()].flat(3).filter(Boolean));
+  desenharGaleria();
 }
 
 async function iniciar(){
