@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3º BPChoque Humaitá — Roleplay</title>
+<link rel="icon" href="img/brasao.png">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Rajdhani:wght@500;600;700&family=Share+Tech+Mono&display=swap');
+:root{--bg:#0a0a0b;--card:#131316;--line:#2a2a30;--red:#c0181c;--red2:#e83535;--text:#e4e1dc;--dim:#8f8a85}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font:500 16px/1.5 Rajdhani,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;display:flex;flex-direction:column}
+header{border-bottom:3px solid var(--red);background:linear-gradient(180deg,#1b0b0c,#0d0d0f);text-align:center;padding:28px 16px 0}
+h1{font:700 clamp(26px,5vw,44px)/1.15 Oswald,sans-serif;letter-spacing:2px;text-transform:uppercase}
+.sub{color:var(--red2);letter-spacing:5px;text-transform:uppercase;font-size:13px;font-weight:700}
+nav{display:flex;flex-wrap:wrap;justify-content:center;gap:2px;margin-top:20px}
+nav button{background:none;border:0;border-bottom:3px solid transparent;color:var(--dim);padding:10px 14px;border-radius:0}
+nav button.on{color:#fff;border-color:var(--red2)}
+main{width:100%;max-width:1000px;margin:0 auto;padding:24px 16px;flex:1}
+h2{font:500 22px Oswald,sans-serif;text-transform:uppercase;margin:8px 0 14px;border-left:4px solid var(--red);padding-left:10px}
+button,input,select,textarea{font:600 15px Rajdhani,sans-serif;color:var(--text);background:#1a1a1e;border:1px solid var(--line);border-radius:4px;padding:9px 12px;max-width:100%}
+button{cursor:pointer;text-transform:uppercase;letter-spacing:1px}
+button:hover{border-color:var(--red2)}
+button.pri{background:var(--red);border-color:var(--red);color:#fff}
+textarea{width:100%;min-height:90px;resize:vertical;text-transform:none}
+:focus-visible{outline:2px solid var(--red2);outline-offset:1px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:16px;margin-bottom:12px;overflow-wrap:anywhere}
+.card.urg{border-color:var(--red2);box-shadow:inset 4px 0 var(--red2)}
+.card h3{font:500 19px Oswald,sans-serif}
+.card p{white-space:pre-wrap}
+.meta{color:var(--dim);font-size:13px}
+.tag{display:inline-block;font-size:12px;font-weight:700;text-transform:uppercase;border:1px solid var(--line);border-radius:3px;padding:0 7px}
+.Ativo{color:#6fd08c}.Licença{color:#e6c15a}.Reserva{color:var(--dim)}
+.filtros,.form,.acoes{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.filtros input{flex:1;min-width:200px}
+.form>input,.form>select{flex:1;min-width:150px}
+.acoes{margin:10px 0 0}
+.tabela{overflow-x:auto}
+table{width:100%;border-collapse:collapse;background:var(--card)}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font:500 13px Oswald,sans-serif;text-transform:uppercase;color:var(--red2)}
+#demo{background:#3a2a05;color:#f3d47a;text-align:center;padding:6px 12px;font-size:14px}
+footer{border-top:1px solid var(--line);color:var(--dim);text-align:center;font-size:13px;padding:16px}
+[hidden]{display:none!important}
+/* visual baseado na escalação */
+:root{--bg:#080808;--card:#111111;--line:#2a1a1a;--red:#c0181c;--red2:#e83535;--text:#d8d4d0;--dim:#8a8480}
+body{background-color:var(--bg);background-image:linear-gradient(rgba(180,20,20,.03) 1px,transparent 1px),linear-gradient(90deg,rgba(180,20,20,.03) 1px,transparent 1px),radial-gradient(ellipse at center,#1a0808 0%,#050505 100%);background-size:20px 20px,20px 20px,100% 100%;background-attachment:fixed}
+header{position:relative;padding-top:60px;background:linear-gradient(90deg,transparent,rgba(180,20,20,.08),transparent);border-bottom:1px solid #3d1515}
+h1{color:var(--red);letter-spacing:6px;text-shadow:0 0 20px rgba(180,20,20,.7),0 0 40px rgba(180,20,20,.3)}
+.sub{font-family:'Share Tech Mono',monospace;font-weight:400;color:var(--dim)}
+button{font-family:Oswald,sans-serif;font-weight:500;font-size:13px;letter-spacing:2px;color:var(--red2);background:rgba(180,20,20,.07);border-color:#6a0e10;border-radius:2px}
+button:hover{box-shadow:0 0 12px rgba(180,20,20,.2)}
+button.pri{color:#fff;background:var(--red)}
+nav button{background:none;border-color:transparent;color:var(--dim)}
+#sessao{position:absolute;top:14px;right:14px}
+.card{background:linear-gradient(160deg,rgba(22,10,10,.95),rgba(10,8,8,.98));border-radius:3px;box-shadow:0 4px 16px rgba(0,0,0,.5)}
+h2{color:var(--red2);letter-spacing:3px;font-size:18px}
+.login{max-width:380px;margin:20px auto;flex-direction:column}
+.login>input{flex:none}
+/* cores do brasão */
+:root{--line:#33290a;--gold:#fcc40c}
+body{background-image:linear-gradient(rgba(252,196,12,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(252,196,12,.025) 1px,transparent 1px),radial-gradient(ellipse at center,#17130a 0%,#050505 100%)}
+header{padding-top:56px;background:linear-gradient(90deg,transparent,rgba(252,196,12,.07),transparent);border-bottom:2px solid var(--gold)}
+.brasao{width:clamp(110px,22vw,160px);height:auto;margin-bottom:12px}
+h1{color:var(--gold);text-shadow:0 0 18px rgba(252,196,12,.35)}
+h2{color:var(--gold);border-color:var(--gold)}
+th{color:var(--gold)}
+button{color:var(--gold);background:rgba(252,196,12,.06);border-color:#5c4a08}
+button:hover{border-color:var(--gold);box-shadow:0 0 12px rgba(252,196,12,.2)}
+button.pri{color:#0a0a0a;background:var(--gold);border-color:var(--gold)}
+nav button.on{border-color:var(--gold)}
+:focus-visible{outline-color:var(--gold)}
+.card{background:linear-gradient(160deg,#15130d,#0b0a08)}
+.card.urg{border-color:var(--red2)}
+</style>
+</head>
+<body>
+<div id="demo" hidden>Modo demonstração: as alterações ficam só neste navegador. Configure o config.js para publicar.</div>
+<header>
+  <button type="button" id="sessao" hidden></button>
+  <img class="brasao" src="img/brasao.png" alt="Brasão do 3º Batalhão Humaitá">
+  <div class="sub">Unidade de roleplay</div>
+  <h1>3º BPChoque Humaitá</h1>
+  <nav id="nav"></nav>
+</header>
+<main id="main"><p class="meta">Carregando…</p></main>
+<footer>Site de roleplay (jogo), sem qualquer vínculo com a Polícia Militar do Estado de São Paulo ou outro órgão oficial.</footer>
+<script src="config.js"></script>
+<script>
+const PADRAO = {
+  membros:{}, avisos:{},
+  patentes:["Coronel","Tenente-Coronel","Major","Capitão","1º Tenente","2º Tenente","Aspirante","Subtenente","1º Sargento","2º Sargento","3º Sargento","Cabo","Soldado"],
+  regulamento:"MODELO — edite no administrativo.\n\n1. Respeite a hierarquia e os demais jogadores.\n2. Cumpra as regras do servidor.\n3. Avise o comando em caso de ausência prolongada.\n4. Use a comunicação por rádio com objetividade."
+};
+const ABAS = {avisos:"Avisos",membros:"Quadro de membros",hierarquia:"Hierarquia",regulamento:"Regulamento",admin:"Administrativo"};
+const DEMO_LOGIN = {email:"admin@demo.com", senha:"choque123"};
+const STATUS = ["Ativo","Licença","Reserva"];
+const CFG = window.FIREBASE_CONFIG || {};
+const DEMO = !CFG.apiKey || !CFG.databaseURL;
+let dados = structuredClone(PADRAO), aba = "avisos", admin = false, usuario = null, editM = null, editA = null, busca = "", filtro = "";
+let gravar, entrar, sair;
+
+// cria elementos sempre com texto puro (evita injeção de HTML)
+function el(tag, props = {}, ...filhos){
+  const e = Object.assign(document.createElement(tag), props);
+  e.append(...filhos.flat().filter(f => f != null && f !== false));
+  return e;
+}
+const lista = o => Object.entries(o || {}).map(([id,v]) => ({id,...v}));
+const patentes = () => Object.values(dados.patentes || {});
+const ordem = p => { const i = patentes().indexOf(p); return i < 0 ? 999 : i; };
+const membros = () => lista(dados.membros).sort((a,b) => ordem(a.patente)-ordem(b.patente) || a.nome.localeCompare(b.nome));
+const novoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+const botao = (t, fn, classe = "") => el("button",{type:"button",textContent:t,onclick:fn,className:classe});
+const campo = (nome, dica, valor = "", extra = {}) => el("input",{name:nome,placeholder:dica,ariaLabel:dica,value:valor,required:true,maxLength:80,...extra});
+const selecao = (nome, opcoes, valor) => { const s = el("select",{name:nome,ariaLabel:nome}, opcoes.map(o => el("option",{value:o,textContent:o}))); if(valor) s.value = valor; return s; };
+const vazio = t => el("div",{className:"card meta",textContent:t});
+const titulo = t => el("h2",{textContent:t});
+
+async function salvar(caminho, valor){
+  document.activeElement?.blur();
+  try { await gravar(caminho, valor); return true; }
+  catch(e){ alert("Não foi possível salvar: " + e.message); return false; }
+}
+
+function cartaoAviso(a, editar){
+  return el("article",{className:"card" + (a.urgente ? " urg" : "")},
+    el("h3",{textContent:(a.urgente ? "URGENTE · " : "") + a.titulo}),
+    el("div",{className:"meta",textContent:new Date(a.data).toLocaleDateString("pt-BR")}),
+    el("p",{textContent:a.texto}),
+    editar && el("div",{className:"acoes"},
+      botao("Editar",() => { editA = a.id; desenhar(); }),
+      botao("Excluir",() => confirm("Excluir este aviso?") && salvar("avisos/"+a.id, null))));
+}
+const avisos = () => lista(dados.avisos).sort((a,b) => (b.urgente?1:0)-(a.urgente?1:0) || b.data-a.data);
+
+function tabela(itens, editar){
+  if(!itens.length) return vazio("Nenhum membro encontrado.");
+  const cab = ["Patente","Nome","ID","Função","Situação"].concat(editar ? ["Ações"] : []);
+  return el("div",{className:"tabela"}, el("table",{},
+    el("thead",{}, el("tr",{}, cab.map(c => el("th",{textContent:c})))),
+    el("tbody",{}, itens.map(m => el("tr",{},
+      [m.patente,m.nome,m.rg,m.funcao].map(v => el("td",{textContent:v})),
+      el("td",{}, el("span",{className:"tag "+m.status,textContent:m.status})),
+      editar && el("td",{},
+        botao("▲",() => mover(m,-1)), botao("▼",() => mover(m,1)),
+        botao("Editar",() => { editM = m.id; desenhar(); scrollTo(0,0); }),
+        botao("Remover",() => confirm("Remover "+m.nome+"?") && salvar("membros/"+m.id, null))))))));
+}
+// ▲ promove, ▼ rebaixa
+function mover(m, passo){
+  const p = patentes(), i = p.indexOf(m.patente), n = i < 0 ? p.length-1 : i+passo;
+  if(p[n] && confirm(m.nome+": mudar para "+p[n]+"?")) salvar("membros/"+m.id+"/patente", p[n]);
+}
+
+const telas = {
+  avisos(){
+    const a = avisos();
+    return [titulo("Avisos"), a.length ? a.map(x => cartaoAviso(x)) : vazio("Nenhum aviso publicado.")];
+  },
+  membros(){
+    const area = el("div");
+    const filtrar = () => area.replaceChildren(tabela(membros().filter(m =>
+      (!filtro || m.patente === filtro) && (m.nome+" "+m.rg+" "+m.funcao).toLowerCase().includes(busca.toLowerCase()))));
+    const s = el("select",{ariaLabel:"Filtrar por patente",onchange:e => { filtro = e.target.value; filtrar(); }},
+      el("option",{value:"",textContent:"Todas as patentes"}), patentes().map(p => el("option",{value:p,textContent:p})));
+    s.value = filtro;
+    filtrar();
+    const t = membros();
+    return [titulo("Quadro de membros"),
+      el("p",{className:"meta",textContent:`${t.length} membro(s) · ${t.filter(m => m.status==="Ativo").length} ativo(s)`}),
+      el("div",{className:"filtros"}, el("input",{type:"search",placeholder:"Buscar por nome, ID ou função",value:busca,oninput:e => { busca = e.target.value; filtrar(); }}), s),
+      area];
+  },
+  hierarquia(){
+    return [titulo("Hierarquia e patentes"), patentes().map((p,i) => {
+      const n = membros().filter(m => m.patente === p);
+      return el("div",{className:"card"}, el("h3",{textContent:`${i+1}. ${p}`}),
+        el("div",{className:"meta",textContent:n.length ? n.map(m => m.nome).join(" · ") : "Vago"}));
+    })];
+  },
+  regulamento(){
+    return [titulo("Regulamento"), el("div",{className:"card"}, el("p",{textContent:dados.regulamento}))];
+  },
+  login(){
+    if(usuario && !admin) return [titulo("Administrativo"), vazio("Esta conta não tem permissão de administrador. UID: " + usuario.uid)];
+    return [titulo("Acesso do administrativo"), el("form",{className:"form card login",onsubmit:async e => {
+        e.preventDefault(); const f = e.target.elements;
+        try { await entrar(f.email.value.trim(), f.senha.value); } catch(x){ alert("E-mail ou senha inválidos."); }
+      }},
+      campo("email","E-mail","",{type:"email",autocomplete:"username"}),
+      campo("senha","Senha","",{type:"password",autocomplete:"current-password"}),
+      el("button",{className:"pri",textContent:"Entrar"}),
+      DEMO && el("div",{className:"meta",textContent:`Teste: ${DEMO_LOGIN.email} / ${DEMO_LOGIN.senha}`}))];
+  },
+  admin(){
+    const m = (dados.membros || {})[editM] || {};
+    const formM = el("form",{className:"form card",onsubmit:async e => {
+        e.preventDefault(); const v = Object.fromEntries(new FormData(e.target));
+        const id = editM || novoId(); editM = null;
+        if(!await salvar("membros/"+id, v)) editM = id;
+      }},
+      campo("nome","Nome",m.nome), campo("rg","ID no jogo",m.rg), selecao("patente",[...new Set([...patentes(), m.patente].filter(Boolean))],m.patente || patentes().at(-1)),
+      campo("funcao","Função",m.funcao), selecao("status",STATUS,m.status),
+      el("button",{className:"pri",textContent:editM ? "Salvar alterações" : "Adicionar membro"}),
+      editM && botao("Cancelar",() => { editM = null; desenhar(); }));
+    const a = (dados.avisos || {})[editA] || {};
+    const formA = el("form",{className:"form card",onsubmit:async e => {
+        e.preventDefault(); const f = e.target.elements;
+        const v = {titulo:f.titulo.value, texto:f.texto.value, urgente:f.urgente.checked, data:a.data || Date.now()};
+        const id = editA || novoId(); editA = null;
+        if(!await salvar("avisos/"+id, v)) editA = id;
+      }},
+      campo("titulo","Título do aviso",a.titulo),
+      el("textarea",{name:"texto",placeholder:"Texto do aviso",ariaLabel:"Texto do aviso",required:true,value:a.texto || ""}),
+      el("label",{}, el("input",{type:"checkbox",name:"urgente",checked:!!a.urgente}), " Urgente"),
+      el("button",{className:"pri",textContent:editA ? "Salvar aviso" : "Publicar aviso"}),
+      editA && botao("Cancelar",() => { editA = null; desenhar(); }));
+    const pat = el("textarea",{value:patentes().join("\n"),ariaLabel:"Patentes",rows:13});
+    const reg = el("textarea",{value:dados.regulamento || "",ariaLabel:"Regulamento",rows:12});
+    return [
+      titulo(editM ? "Editar membro" : "Novo membro"), formM, tabela(membros(), true),
+      titulo("Avisos"), formA, avisos().map(x => cartaoAviso(x,true)),
+      titulo("Patentes (uma por linha, da maior para a menor)"),
+      el("div",{className:"card"}, pat, botao("Salvar patentes",async () => {
+        const p = [...new Set(pat.value.split("\n").map(x => x.trim()).filter(Boolean))];
+        if(!p.length) return alert("Informe ao menos uma patente.");
+        if(await salvar("patentes", p)) alert("Patentes salvas.");
+      },"pri")),
+      titulo("Regulamento"),
+      el("div",{className:"card"}, reg, botao("Salvar regulamento",async () => { if(await salvar("regulamento", reg.value)) alert("Regulamento salvo."); },"pri"))
+    ];
+  }
+};
+
+function ir(destino){ aba = destino; location.hash = destino; desenhar(); }
+function desenhar(){
+  // a aba administrativa só existe para quem entrou como administrador
+  if(aba === "admin" && !admin) aba = "login";
+  if(aba === "login" && admin) aba = "admin";
+  const s = document.getElementById("sessao");
+  s.hidden = false;
+  s.textContent = admin || usuario ? "Sair" : "🔒 Entrar";
+  s.onclick = () => admin || usuario ? sair() : ir("login");
+  document.getElementById("nav").replaceChildren(...Object.entries(ABAS).filter(([k]) => k !== "admin" || admin).map(([k,t]) =>
+    botao(t,() => ir(k), k === aba ? "on" : "")));
+  document.getElementById("main").replaceChildren(...[telas[aba]()].flat(3).filter(Boolean));
+}
+
+async function iniciar(){
+  if(telas[location.hash.slice(1)]) aba = location.hash.slice(1);
+  if(DEMO){
+    document.getElementById("demo").hidden = false;
+    try { Object.assign(dados, JSON.parse(localStorage.getItem("bpchoque_demo")) || {}); } catch(e){}
+    gravar = async (caminho, valor) => {
+      const partes = caminho.split("/"), fim = partes.pop();
+      let o = dados; for(const p of partes) o = o[p] ??= {};
+      if(valor === null) delete o[fim]; else o[fim] = valor;
+      try { localStorage.setItem("bpchoque_demo", JSON.stringify(dados)); } catch(e){}
+      desenhar();
+    };
+    const sessao = v => { admin = v; editM = editA = null; try { v ? sessionStorage.setItem("bpchoque_adm","1") : sessionStorage.removeItem("bpchoque_adm"); } catch(e){} };
+    try { admin = sessionStorage.getItem("bpchoque_adm") === "1"; } catch(e){}
+    entrar = async (email, senha) => {
+      if(email !== DEMO_LOGIN.email || senha !== DEMO_LOGIN.senha) throw new Error("login");
+      sessao(true); ir("admin");
+    };
+    sair = () => { sessao(false); ir("avisos"); };
+    return desenhar();
+  }
+  const base = "https://www.gstatic.com/firebasejs/9.23.0/firebase-";
+  for(const m of ["app","auth","database"]) await new Promise((ok,erro) =>
+    document.head.append(el("script",{src:base+m+"-compat.js",onload:ok,onerror:erro})));
+  firebase.initializeApp(CFG);
+  const db = firebase.database();
+  gravar = (caminho, valor) => db.ref("bpchoque/"+caminho).set(valor);
+  entrar = (e,s) => firebase.auth().signInWithEmailAndPassword(e,s);
+  sair = async () => { await firebase.auth().signOut(); editM = editA = null; ir("avisos"); };
+  db.ref("bpchoque").on("value", s => {
+    dados = {...structuredClone(PADRAO), ...s.val()};
+    // não redesenha o administrativo enquanto alguém está digitando
+    const f = document.activeElement;
+    if(!(aba === "admin" && f && /INPUT|TEXTAREA|SELECT/.test(f.tagName))) desenhar();
+  }, () => falha());
+  firebase.auth().onAuthStateChanged(async u => {
+    usuario = u; admin = false;
+    if(u) try { admin = (await db.ref("admins/"+u.uid).once("value")).val() === true; } catch(e){}
+    desenhar();
+  });
+}
+function falha(){ document.getElementById("main").replaceChildren(vazio("Não foi possível conectar ao banco de dados. Confira o config.js e as regras.")); }
+iniciar().catch(falha);
+</script>
+</body>
+</html>
