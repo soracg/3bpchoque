@@ -162,6 +162,9 @@ header{background:linear-gradient(180deg,rgba(5,5,5,.5),rgba(5,5,5,.78)),linear-
 .fn-c1{color:#0a0a0a;background:#9cc9a0;border-color:#9cc9a0}
 .fn-c2{color:#0a0a0a;background:#f3e51c;border-color:#f3e51c}
 .fn-op{color:var(--text)}
+.fn-s1{color:#9cc9a0;border-color:#9cc9a0}
+.fn-s2{color:#f3e51c;border-color:#f3e51c}
+.fn-ins{color:#8ec5ff;border-color:#2f5d8a}
 .bx-exo{color:#ff8080;border-color:#6a1e1e}
 .bx-trf{color:#e6c15a;border-color:#5c4a08}
 .bx-ped{color:var(--dim)}
@@ -383,8 +386,8 @@ function tabela(itens, editar){
   return quadro;
 }
 const LOTES = ["Btl.","1ª","2ª"];
-const FUNCOES = ["Comandante","Sub Comandante","CMD 1º CIA","CMD 2º CIA","Operacional"];
-const classeFuncao = f => { const t = String(f).toUpperCase(); return /COMAND/.test(t) ? "fn-cmd" : /1\W*CIA/.test(t) ? "fn-c1" : /2\W*CIA/.test(t) ? "fn-c2" : /OPERACIONAL/.test(t) ? "fn-op" : ""; };
+const FUNCOES = ["Comandante","Sub Comandante","CMD 1º CIA","Sub CMD 1ª CIA","CMD 2º CIA","Sub CMD 2ª CIA","Instrutor","Operacional"];
+const classeFuncao = f => { const t = String(f).toUpperCase(); return /COMAND/.test(t) ? "fn-cmd" : /INSTRUTOR/.test(t) ? "fn-ins" : /SUB\W*CMD\W*1/.test(t) ? "fn-s1" : /SUB\W*CMD\W*2/.test(t) ? "fn-s2" : /1\W*CIA/.test(t) ? "fn-c1" : /2\W*CIA/.test(t) ? "fn-c2" : /OPERACIONAL/.test(t) ? "fn-op" : ""; };
 // campo de texto com sugestões (aceita valor livre)
 const comLista = (nome, dica, valor, id, opcoes) => { const i = el("input",{name:nome,placeholder:dica,ariaLabel:dica,value:valor || "",maxLength:30}); i.setAttribute("list",id);
   return [i, el("datalist",{id}, opcoes.map(o => el("option",{value:o})))]; };
