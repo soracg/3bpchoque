@@ -538,6 +538,94 @@ html.sem-splash #splash{display:none}
 @keyframes revelar{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
 body.revela>header,body.revela>main{animation:revelar .85s cubic-bezier(.2,.7,.2,1) both}
 @media(prefers-reduced-motion:reduce){#splash *,#splash::after,body.revela>header,body.revela>main{animation:none!important}.sp-fill{transition:none}}
+/* ===================================================================
+   LOGS DE AUDITORIA — sub-aba do administrativo
+   =================================================================== */
+.lg-quem{margin:-6px 0 12px;font:500 12px var(--mono);letter-spacing:.03em}
+.lg-area{margin-bottom:12px}
+.lg-mais{display:flex;flex-direction:column;align-items:center;gap:8px;margin:18px 0 22px}
+.lg-perfil{margin-top:18px}
+.filtros>button.lg-btn{height:44px;white-space:nowrap}
+.pill.pend{border-color:rgba(239,68,68,.45);background:rgba(239,68,68,.08);color:#fca5a5}
+.pill.pend b{color:#fecaca}
+
+/* tabela */
+.tabela.lg{border:1px solid var(--hair);background:var(--panel);border-radius:3px}
+.tabela.lg table{background:transparent;border-collapse:separate;border-spacing:0}
+.tabela.lg th{padding:13px 12px;font:600 11px var(--tit);letter-spacing:.14em;color:#a8a39b;background:rgba(22,22,24,.96);border-bottom:1px solid rgba(250,204,21,.28);vertical-align:middle;white-space:nowrap}
+.tabela.lg td{padding:12px;vertical-align:top;font:400 13.5px/1.45 var(--ui);border-bottom:1px solid var(--hair2);transition:background .2s,box-shadow .2s}
+.tabela.lg tbody tr:last-child td{border-bottom:0}
+.tabela.lg tbody tr:hover td{background:rgba(250,204,21,.04)}
+.tabela.lg tbody tr:hover td:first-child{box-shadow:inset 2px 0 0 var(--gold)}
+.tabela.lg td.lg-data{color:#cfcac1;white-space:nowrap}
+.tabela.lg td.lg-desc{white-space:normal;overflow-wrap:anywhere;color:#e4e1dc}
+.tabela.lg td button{padding:6px 12px}
+.lg-resp{display:flex;flex-direction:column;gap:2px}
+.lg-rg{color:var(--gold);font-size:12px}
+.lg-nome{font-weight:600;color:#f1ede4}
+.lg-pat{font-size:12px}
+@media(min-width:901px){
+  .tabela.lg table{min-width:1000px}
+  .tabela.lg td.lg-desc{min-width:300px;max-width:520px}
+  .lg-resp{min-width:150px}
+}
+
+/* badges: categoria (uma cor por módulo) e ação (cor semântica) */
+.tag.lg-cat{letter-spacing:.1em;white-space:nowrap}
+.tag.lg-cat[data-cat="HIERARQUIA"]{color:#fde047;background:rgba(250,204,21,.1);border-color:rgba(250,204,21,.45)}
+.tag.lg-cat[data-cat="MEMBROS"]{color:#67e8f9;background:rgba(34,211,238,.09);border-color:rgba(34,211,238,.4)}
+.tag.lg-cat[data-cat="RODAPÉ"]{color:#c4b5fd;background:rgba(167,139,250,.1);border-color:rgba(167,139,250,.4)}
+.tag.lg-cat[data-cat="AVISOS"]{color:#fdba74;background:rgba(251,146,60,.1);border-color:rgba(251,146,60,.45)}
+.tag.lg-cat[data-cat="REGULAMENTO"]{color:#93c5fd;background:rgba(96,165,250,.09);border-color:rgba(96,165,250,.38)}
+.tag.lg-cat[data-cat="ESTÁGIO"]{color:#f9a8d4;background:rgba(244,114,182,.09);border-color:rgba(244,114,182,.38)}
+.tag.lg-cat[data-cat="BAIXAS"]{color:#d6d3d1;background:rgba(214,211,209,.07);border-color:rgba(214,211,209,.3)}
+.tag.lg-cat[data-cat="SISTEMA"]{color:#a1a1aa;background:rgba(161,161,170,.08);border-color:rgba(161,161,170,.28)}
+.tag.lg-acao{letter-spacing:.1em;white-space:nowrap}
+.tag.lg-acao.ok{color:#6ee7b7;background:rgba(16,185,129,.1);border-color:rgba(16,185,129,.4)}
+.tag.lg-acao.warn{color:#fcd34d;background:rgba(245,158,11,.1);border-color:rgba(245,158,11,.4)}
+.tag.lg-acao.alt{color:#fdba74;background:rgba(251,146,60,.1);border-color:rgba(251,146,60,.45)}
+.tag.lg-acao.bad{color:#fca5a5;background:rgba(239,68,68,.1);border-color:rgba(239,68,68,.45)}
+.tag.lg-acao.neutro{color:#a1a1aa;background:rgba(161,161,170,.08);border-color:rgba(161,161,170,.28)}
+
+/* modal "antes vs. depois" */
+#lg-fundo{position:fixed;inset:0;z-index:150;background:rgba(0,0,0,.68);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);opacity:0;transition:opacity .22s}
+#lg-fundo.on{opacity:1}
+#lg-modal{position:fixed;z-index:151;left:50%;top:50%;width:min(940px,calc(100vw - 24px));max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);display:flex;flex-direction:column;
+  background:linear-gradient(180deg,#17160f,#0e0e10 34%);border:1px solid rgba(250,204,21,.4);box-shadow:0 30px 80px rgba(0,0,0,.7);
+  opacity:0;transform:translate(-50%,-47%);transition:opacity .22s,transform .25s cubic-bezier(.2,.8,.2,1)}
+#lg-modal.on{opacity:1;transform:translate(-50%,-50%)}
+#lg-modal::before{content:"";position:absolute;top:-1px;left:-1px;width:16px;height:16px;border-top:2px solid var(--gold);border-left:2px solid var(--gold);pointer-events:none}
+.lg-topo{position:relative;flex:none;padding:20px 62px 16px 22px;border-bottom:1px solid var(--hair);background:linear-gradient(135deg,rgba(250,204,21,.1),transparent 60%)}
+.lg-topo h3{margin:12px 0 4px;font:700 19px/1.2 var(--tit);letter-spacing:.08em;text-transform:uppercase;color:#fff}
+.lg-badges{display:flex;flex-wrap:wrap;gap:8px}
+.lg-corpo{overflow:auto;padding:18px 22px 26px}
+.lg-desc-full{margin-bottom:18px;font:500 15px/1.55 var(--ui);color:#f1ede4;overflow-wrap:anywhere}
+.df-cols{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.df-col{min-width:0;border:1px solid var(--hair);background:#101012}
+.df-h{padding:9px 12px;font:600 11px var(--tit);letter-spacing:.16em;text-transform:uppercase;border-bottom:1px solid var(--hair)}
+.df-col.ant .df-h{color:#fca5a5;background:rgba(239,68,68,.08);border-bottom-color:rgba(239,68,68,.3)}
+.df-col.nov .df-h{color:#6ee7b7;background:rgba(16,185,129,.08);border-bottom-color:rgba(16,185,129,.3)}
+.df-l{display:flex;flex-direction:column;gap:2px;padding:9px 12px;border-bottom:1px solid var(--hair2);font:500 13.5px/1.45 var(--ui)}
+.df-l:last-child{border-bottom:0}
+.df-k{font:600 10px var(--tit);letter-spacing:.16em;text-transform:uppercase;color:#8a8578}
+.df-v{white-space:pre-wrap;overflow-wrap:anywhere;color:#d4cfc4}
+.df-l.del{background:rgba(239,68,68,.07);box-shadow:inset 2px 0 0 rgba(239,68,68,.7)}
+.df-l.del .df-v{color:#fecaca}
+.df-l.add{background:rgba(16,185,129,.07);box-shadow:inset 2px 0 0 rgba(16,185,129,.7)}
+.df-l.add .df-v{color:#bbf7d0}
+.df-t{padding:3px 12px;font:400 12.5px/1.55 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;color:#cfcac1}
+.df-t.del{background:rgba(239,68,68,.1);color:#fecaca}
+.df-t.add{background:rgba(16,185,129,.1);color:#bbf7d0}
+.df-vazio{padding:16px 12px;font:500 13px var(--ui);color:#6f6b64}
+.df-iguais{margin-top:12px;border-color:var(--hair)}
+.df-iguais summary{font:600 11px var(--tit);letter-spacing:.14em;text-transform:uppercase;color:#a8a39b}
+.df-iguais .df-col{margin-top:8px}
+@media(max-width:700px){
+  .df-cols{grid-template-columns:1fr}
+  .lg-topo{padding:18px 56px 14px 16px}
+  .lg-corpo{padding:14px 16px 22px}
+}
+@media(prefers-reduced-motion:reduce){#lg-modal,#lg-fundo{transition:none}}
 </style>
 <script>try{document.documentElement.classList.add(sessionStorage.getItem("bpchoque_splash")?"sem-splash":"trava")}catch(e){document.documentElement.classList.add("trava")}</script>
 </head>
@@ -826,10 +914,17 @@ function abrirFicha(m){
 }
 
 
-async function salvar(caminho, valor){
+// opcoes.log: omitido = auditoria automática · false = o chamador registra o log sozinho (operações com várias gravações)
+async function salvar(caminho, valor, opcoes = {}){
   document.activeElement?.blur();
-  try { await gravar(caminho, valor); return true; }
+  const antes = lerCaminho(caminho);                     // retrato do "antes" para o comparativo
+  try { await gravar(caminho, valor); }
   catch(e){ alert("Não foi possível salvar: " + e.message); return false; }
+  if(opcoes.log !== false){
+    try { registrarLog(auditarEscrita(caminho, antes, valor)).catch(e => console.warn("Auditoria:", e)); }
+    catch(e){ console.warn("Auditoria:", e); }
+  }
+  return true;
 }
 
 function cartaoAviso(a, editar){
@@ -1068,16 +1163,24 @@ async function darBaixa(r){
   const {id, ...antigo} = m || {};
   const reg = {nome:r.nome.trim(), rg:(r.rg || "").trim(), patente:r.patente, motivo:r.motivo, data:r.data || hoje(), obs:(r.obs || "").trim(), criado:Date.now(),
     ...(m ? {membroId:id, membro:antigo} : {})};
-  if(!await salvar("baixas/" + novoId(), reg)) return;          // primeiro registra; só então sai do quadro
-  if(m && !await salvar("membros/" + m.id, null)) return;
+  if(!await salvar("baixas/" + novoId(), reg, {log:false})) return;          // primeiro registra; só então sai do quadro
+  const saiu = m ? await salvar("membros/" + m.id, null, {log:false}) : false;
+  registrarLog({categoria:"BAIXAS", acao:"REMOVEU", caminho:"baixas",
+    descricao:`Deu baixa em ${reg.nome} (${reg.rg || "sem ID"}) — ${reg.motivo}` + (m ? (saiu ? " · saiu do quadro de membros" : " · ATENÇÃO: não foi possível retirá-lo do quadro") : " · não constava no quadro de membros"),
+    antes:legivel("membros", m ? antigo : null), depois:legivel("baixas", reg)});
+  if(m && !saiu) return;
   baixaRasc = null; desenhar();
 }
 async function reintegrar(b){
   if(!confirm(`Reintegrar ${b.nome} ao quadro de membros?`)) return;
   const base = b.membro || {rg:b.rg, nome:b.nome, patente:b.patente, admissao:hoje()};
   const id = b.membroId && !(dados.membros || {})[b.membroId] ? b.membroId : novoId();
-  if(!await salvar("membros/" + id, {...base, status:"Ativo"})) return;
-  await salvar("baixas/" + b.id, null);
+  const novo = {...base, status:"Ativo"};
+  if(!await salvar("membros/" + id, novo, {log:false})) return;
+  await salvar("baixas/" + b.id, null, {log:false});
+  registrarLog({categoria:"BAIXAS", acao:"REINTEGROU", caminho:"membros/" + id,
+    descricao:`Reintegrou ${b.nome} (${b.rg || novo.rg || "sem ID"}) ao quadro de membros como ${novo.patente}`,
+    antes:legivel("baixas", b), depois:legivel("membros", novo)});
 }
 function cartaoBaixa(b){
   return el("article",{className:"card"},
@@ -1222,9 +1325,14 @@ async function enviarRodape(arquivos, zona){
     try { prontas.push(await reduzirImagem(a, 1280, 260000)); }
     catch(e){ alert(`Não consegui ler "${a.name}". Use JPG, PNG ou WEBP.`); }
   }
-  const base = Date.now();
-  for(const [i,imagem] of prontas.entries())
-    if(!await salvar("rodape/" + novoId(), {imagem, legenda:"", ordem:base+i, criado:base})) break;
+  const base = Date.now(), totalAntes = lista(dados.rodape).length;
+  let enviadas = 0;
+  for(const [i,imagem] of prontas.entries()){
+    if(!await salvar("rodape/" + novoId(), {imagem, legenda:"", ordem:base+i, criado:base}, {log:false})) break;
+    enviadas++;
+  }
+  if(enviadas) registrarLog({categoria:"RODAPÉ", acao:"CRIOU", caminho:"rodape", descricao:`Adicionou ${enviadas} imagem(ns) ao rodapé`,
+    antes:null, depois:{"Imagens adicionadas":String(enviadas), "Total no rodapé":`${totalAntes + enviadas} de ${RODAPE_MAX}`}});
   desenhar();
 }
 async function moverRodape(itens, i, passo){
@@ -1232,8 +1340,11 @@ async function moverRodape(itens, i, passo){
   const novo = [...itens]; [novo[i], novo[j]] = [novo[j], novo[i]];
   for(const [k,x] of novo.entries()){
     const ordem = (k+1) * 1000;
-    if(x.ordem !== ordem){ const {id, ...v} = x; if(!await salvar("rodape/" + id, {...v, ordem})) return; }
+    if(x.ordem !== ordem){ const {id, ...v} = x; if(!await salvar("rodape/" + id, {...v, ordem}, {log:false})) return; }
   }
+  const rot = arr => arr.map((x,k) => `${pad2(k+1)}. ${x.legenda || "(sem legenda)"} · #${hash32(x.imagem || "").slice(0,6)}`).join("\n");
+  registrarLog({categoria:"RODAPÉ", acao:"EDITOU", caminho:"rodape", descricao:`Reordenou as imagens do rodapé: a imagem ${i+1} foi movida para a posição ${j+1}`,
+    antes:rot(itens), depois:rot(novo)});
 }
 function telaRodape(){
   const itens = lista(dados.rodape).sort((a,b) => (a.ordem||0)-(b.ordem||0)), cfg = dados.rodapeCfg || {};
@@ -1264,6 +1375,420 @@ function telaRodape(){
       el("div",{className:"acoes"},
         botao("◀",() => moverRodape(itens,i,-1)), botao("▶",() => moverRodape(itens,i,1)),
         botao("Remover",() => confirm("Remover esta imagem do rodapé?") && salvar("rodape/" + x.id, null)))))) : vazio("Nenhuma imagem no rodapé ainda.")];
+}
+
+// ===================================================================
+// LOGS DE AUDITORIA — registro automático de toda alteração administrativa
+// Firebase: nó "auditoria/{id}" (só-anexar, leitura restrita a administradores)
+// Modo demonstração: localStorage ("bpchoque_logs")
+// ===================================================================
+const LOG_PAGINA = 50;
+const CHAVE_LOGS = "bpchoque_logs";
+const LOG_CATEGORIAS = ["HIERARQUIA","MEMBROS","RODAPÉ","AVISOS","REGULAMENTO","ESTÁGIO","BAIXAS","SISTEMA"];
+const LOG_ACOES = ["CRIOU","EDITOU","PROMOVEU","REBAIXOU","REMOVEU","REINTEGROU","ALTEROU CONFIGURAÇÃO","ACESSOU"];
+const LOG_CLASSE_ACAO = {CRIOU:"ok",PROMOVEU:"ok",REINTEGROU:"ok",EDITOU:"warn","ALTEROU CONFIGURAÇÃO":"warn",REBAIXOU:"alt",REMOVEU:"bad",ACESSOU:"neutro"};
+const LOG_PERIODOS = [["todos","Todo o período"],["hoje","Hoje"],["7","Últimos 7 dias"],["30","Últimos 30 dias"]];
+const LOG = {itens:[], cursor:null, fim:false, carregando:false, carregado:false, erro:"", busca:"", cat:"", acao:"", periodo:"todos", pendentes:[], area:null, mais:null, resumo:null};
+
+const pad2 = n => String(n).padStart(2,"0");
+const cap = t => t.charAt(0) + t.slice(1).toLowerCase();
+const cortar = (t, n = 4000) => { t = String(t ?? ""); return t.length > n ? t.slice(0,n) + `… [+${t.length - n} caracteres]` : t; };
+const semAcento = t => norm(t).normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+const fmtDataHora = ts => { const d = new Date(ts); return `${pad2(d.getDate())}/${pad2(d.getMonth()+1)}/${d.getFullYear()} às ${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}`; };
+const hash32 = s => { let h = 0x811c9dc5; for(let i = 0; i < s.length; i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193); } return (h >>> 0).toString(16).padStart(8,"0"); };
+const idLog = ts => ts.toString(36).padStart(9,"0") + "-" + Math.random().toString(36).slice(2,6);   // ordenável por tempo
+const idCurto = id => "LOG-" + String(id || "").replace(/-/g,"").slice(-7).toUpperCase();
+const idAutor = x => x.autor_rg || String(x.autor_id || "").slice(0,6).toUpperCase() || "—";
+const SESSAO_ID = (() => {
+  try { let s = sessionStorage.getItem("bpchoque_sessao"); if(!s){ s = novoId().toUpperCase(); sessionStorage.setItem("bpchoque_sessao", s); } return s; }
+  catch(e){ return novoId().toUpperCase(); }
+})();
+const dispositivo = () => {
+  const u = navigator.userAgent;
+  const nav = /Edg\//.test(u) ? "Edge" : /OPR\//.test(u) ? "Opera" : /Firefox\//.test(u) ? "Firefox" : /Chrome\//.test(u) ? "Chrome" : /Safari\//.test(u) ? "Safari" : "Navegador";
+  const so = /Android/.test(u) ? "Android" : /iPhone|iPad/.test(u) ? "iOS" : /Windows/.test(u) ? "Windows" : /Mac OS/.test(u) ? "macOS" : /Linux/.test(u) ? "Linux" : "SO desconhecido";
+  return nav + " · " + so;
+};
+// IP é opcional: o navegador não o conhece sozinho. Para coletar, defina window.AUDITORIA_IP_URL no config.js
+// com um endpoint que responda {"ip":"..."} (ex.: https://api.ipify.org?format=json).
+let ipCache = null;
+function obterIp(){
+  const url = window.AUDITORIA_IP_URL;
+  if(!url) return Promise.resolve("");
+  ipCache ||= Promise.race([fetch(url).then(r => r.json()).then(j => String(j.ip || "").slice(0,45)), new Promise(ok => setTimeout(() => ok(""), 2500))]).catch(() => "");
+  return ipCache;
+}
+
+// ---------- quem está agindo ----------
+const chavePerfil = () => "bpchoque_perfil_" + (usuario?.uid || "demo");
+function perfilLog(){ try { return JSON.parse(localStorage.getItem(chavePerfil())) || {}; } catch(e){ return {}; } }
+function autorAtual(){
+  const p = perfilLog(), email = usuario?.email || (DEMO ? DEMO_LOGIN.email : "");
+  const m = p.rg ? membros().find(x => String(x.rg) === String(p.rg)) : null;
+  return {
+    id: usuario?.uid || "demo",
+    nome: p.nome || m?.nome || usuario?.displayName || email.split("@")[0] || "Administrador",
+    rg: p.rg || "",
+    patente: m?.patente || "",
+    email
+  };
+}
+
+// ---------- tradução dos dados para algo legível (e sem imagens pesadas) ----------
+const limparObj = o => Object.fromEntries(Object.entries(o)
+  .filter(([,v]) => v !== "" && v != null)
+  .map(([k,v]) => [k.replace(/[.$#\[\]\/]/g,"-"), cortar(v)]));
+const descImagem = u => !u ? "" : /^data:/i.test(u) ? `[imagem embutida · ${Math.round(u.length * 0.75 / 1024)} KB · #${hash32(u).slice(0,6)}]` : cortar(u, 300);
+const VEL = {lenta:"Lenta", normal:"Normal", rapida:"Rápida"};
+function legivel(raiz, o){
+  if(raiz === "rodapeCfg"){ o = o || {}; return {"Exibir rodapé": o.ativo === false ? "Não" : "Sim", "Velocidade da rolagem": VEL[o.velocidade] || "Normal"}; }
+  if(o == null) return null;
+  if(raiz === "patentes") return Object.values(o).map((p,i) => `${pad2(i+1)}. ${p}`).join("\n");
+  if(raiz === "regulamento") return cortar(o, 20000);
+  if(raiz === "membros") return limparObj({
+    "ID":o.rg, "Nome":o.nome, "Patente":o.patente, "Lote":o.lote, "Função":o.funcao, "Frequência":o.status,
+    "Admissão":o.admissao ? dataBR(o.admissao) : "", "Última promoção":o.promocao ? dataBR(o.promocao) : "",
+    ...Object.fromEntries(Object.entries(GRUPOS).map(([g,t]) => [t, itensDe(o,g).map(k => CATALOGO[g][k]).join(", ")]))});
+  if(raiz === "avisos") return limparObj({"Título":o.titulo, "Texto":o.texto, "Urgente":o.urgente ? "Sim" : "Não", "Imagem":descImagem(o.imagem),
+    "Publicado em":o.data ? new Date(o.data).toLocaleDateString("pt-BR") : ""});
+  if(raiz === "rodape") return limparObj({"Legenda":o.legenda, "Imagem":descImagem(o.imagem)});
+  if(raiz === "estagio") return limparObj({"Estagiário":o.estagiario, "ID":o.estId, "Patente":o.estPatente, "Data":o.data ? dataBR(o.data) : "", "Turno":o.turno, "Duração":o.duracao,
+    ...Object.fromEntries(CRITERIOS.map(c => ["Nota · " + c[1], o.notas?.[c[0]] != null ? fmt(o.notas[c[0]]) : ""])),
+    "Média":o.media != null ? fmt(o.media) : "", "Situação":situacao(o.media), "Parecer":o.parecer, "Avaliador":[o.avPatente, o.avNome].filter(Boolean).join(" ")});
+  if(raiz === "baixas") return limparObj({"Nome":o.nome, "ID":o.rg, "Patente":o.patente, "Motivo":o.motivo, "Data da baixa":o.data ? dataBR(o.data) : "", "Observação":o.obs});
+  return null;
+}
+const camposAlterados = (a, d) => { a = a || {}; d = d || {}; return [...new Set([...Object.keys(a), ...Object.keys(d)])].filter(k => JSON.stringify(a[k]) !== JSON.stringify(d[k])); };
+
+function lerCaminho(c){
+  const [raiz, ...resto] = c.split("/");
+  let o = raiz === "estagio" ? (DEMO ? dados.estagio : notasOnline) : raiz === "baixas" ? (DEMO ? dados.baixas : baixasOnline) : dados[raiz];
+  for(const k of resto){ if(o == null) break; o = o[k]; }
+  return o == null ? null : structuredClone(o);
+}
+
+// ---------- decide categoria, ação e descrição a partir do que foi gravado ----------
+function auditarEscrita(caminho, antes, valor){
+  if(antes == null && valor == null) return null;
+  const [raiz] = caminho.split("/");
+  const A = legivel(raiz, antes), D = legivel(raiz, valor);
+  if(A != null && D != null && JSON.stringify(A) === JSON.stringify(D)) return null;      // nada mudou de verdade
+  const base = {caminho, antes:A, depois:D}, ref = valor || antes || {};
+  const mudados = (A && D && typeof A === "object") ? camposAlterados(A, D) : [];
+
+  if(raiz === "membros"){
+    const ident = `${ref.nome} (${ref.rg || "sem ID"})`;
+    if(!antes) return {...base, categoria:"MEMBROS", acao:"CRIOU", descricao:`Adicionou o membro ${ident} como ${valor.patente}`};
+    if(valor == null) return {...base, categoria:"MEMBROS", acao:"REMOVEU", descricao:`Removeu o membro ${ident} (${antes.patente}) do quadro`};
+    if(antes.patente !== valor.patente){
+      const sobe = ordem(valor.patente) < ordem(antes.patente);
+      const outros = mudados.filter(k => !["Patente","Última promoção"].includes(k));
+      return {...base, categoria:"HIERARQUIA", acao:sobe ? "PROMOVEU" : "REBAIXOU",
+        descricao:`${sobe ? "Promoveu" : "Rebaixou"} ${ident} de ${antes.patente} para ${valor.patente}` + (outros.length ? ` (também alterou: ${outros.join(", ")})` : "")};
+    }
+    return {...base, categoria:"MEMBROS", acao:"EDITOU", descricao:`Editou o membro ${ident}: ${mudados.join(", ")}`};
+  }
+  if(raiz === "avisos"){
+    const t = ref.titulo || "(sem título)";
+    if(!antes) return {...base, categoria:"AVISOS", acao:"CRIOU", descricao:`Publicou o aviso “${t}”${valor.urgente ? " (urgente)" : ""}`};
+    if(valor == null) return {...base, categoria:"AVISOS", acao:"REMOVEU", descricao:`Excluiu o aviso “${t}”`};
+    return {...base, categoria:"AVISOS", acao:"EDITOU", descricao:`Editou o aviso “${t}”: ${mudados.join(", ")}`};
+  }
+  if(raiz === "estagio"){
+    if(valor == null) return {...base, categoria:"ESTÁGIO", acao:"REMOVEU", descricao:`Excluiu a avaliação de ${antes.estagiario} (${dataBR(antes.data)})`};
+    const r = {...base, categoria:"ESTÁGIO", acao:antes ? "EDITOU" : "CRIOU",
+      descricao:antes ? `Editou a avaliação de ${valor.estagiario}: ${mudados.join(", ")}` : `Registrou a avaliação de ${valor.estagiario} — média ${fmt(valor.media)} · ${situacao(valor.media)}`};
+    // avaliação enviada por quem não é administrador: o responsável é o avaliador informado no formulário
+    if(!admin && !antes) r.autor = {id:"visitante", nome:valor.avNome || "Avaliador", rg:"", patente:valor.avPatente || "", email:""};
+    return r;
+  }
+  if(raiz === "baixas"){
+    if(valor == null) return {...base, categoria:"BAIXAS", acao:"REMOVEU", descricao:`Excluiu o registro de baixa de ${antes.nome}`};
+    return {...base, categoria:"BAIXAS", acao:antes ? "EDITOU" : "CRIOU", descricao:`${antes ? "Editou" : "Criou"} o registro de baixa de ${valor.nome}`};
+  }
+  if(raiz === "patentes"){
+    const a = Object.values(antes || []), d = Object.values(valor || []);
+    const novos = d.filter(p => !a.includes(p)), fora = a.filter(p => !d.includes(p));
+    const partes = [novos.length && `adicionou ${novos.join(", ")}`, fora.length && `removeu ${fora.join(", ")}`, !novos.length && !fora.length && "alterou a ordem das patentes"].filter(Boolean);
+    return {...base, categoria:"HIERARQUIA", acao:"EDITOU", descricao:`Alterou a lista de patentes: ${partes.join("; ")}`};
+  }
+  if(raiz === "regulamento"){
+    return {...base, categoria:"REGULAMENTO", acao:"EDITOU",
+      descricao:`Alterou o texto do regulamento (de ${String(antes || "").split("\n").length} para ${String(valor || "").split("\n").length} linhas)`};
+  }
+  if(raiz === "rodape"){
+    const leg = ref.legenda ? ` “${ref.legenda}”` : "";
+    if(!antes) return {...base, categoria:"RODAPÉ", acao:"CRIOU", descricao:`Adicionou uma imagem ao rodapé${leg}`};
+    if(valor == null) return {...base, categoria:"RODAPÉ", acao:"REMOVEU", descricao:`Removeu a imagem${leg} do rodapé`};
+    return {...base, categoria:"RODAPÉ", acao:"EDITOU", descricao:mudados.includes("Legenda")
+      ? `Alterou a legenda da imagem do rodapé: ${antes.legenda ? "“" + antes.legenda + "”" : "(vazia)"} → ${valor.legenda ? "“" + valor.legenda + "”" : "(vazia)"}`
+      : `Editou a imagem do rodapé: ${mudados.join(", ")}`};
+  }
+  if(raiz === "rodapeCfg"){
+    return {...base, categoria:"RODAPÉ", acao:"ALTEROU CONFIGURAÇÃO",
+      descricao:"Alterou a configuração do rodapé — " + mudados.map(k => `${k}: ${A[k]} → ${D[k]}`).join("; ")};
+  }
+  return {...base, categoria:"SISTEMA", acao:"ALTEROU CONFIGURAÇÃO", descricao:`Alterou ${caminho}`};
+}
+
+// ---------- gravação ----------
+const lerLogsDemo = () => { try { const v = JSON.parse(localStorage.getItem(CHAVE_LOGS)); return Array.isArray(v) ? v : []; } catch(e){ return []; } };
+async function gravarLog(reg){
+  const limpo = JSON.parse(JSON.stringify(reg));            // remove undefined (o Firebase não aceita)
+  if(DEMO){
+    const l = lerLogsDemo(); l.unshift(limpo);
+    try { localStorage.setItem(CHAVE_LOGS, JSON.stringify(l.slice(0, 2000))); }
+    catch(e){ localStorage.setItem(CHAVE_LOGS, JSON.stringify(l.slice(0, 300))); }   // sem espaço: mantém só os mais recentes
+    return;
+  }
+  await firebase.database().ref("auditoria/" + limpo.id).set(limpo);
+}
+async function reenviarPendentes(){
+  const fila = LOG.pendentes.splice(0);
+  for(const reg of fila){ try { await gravarLog(reg); } catch(e){ LOG.pendentes.push(reg); } }
+}
+// Helper central. p = {categoria, acao, descricao, antes?, depois?, caminho?, autor?}
+async function registrarLog(p){
+  if(!p) return false;
+  const agora = Date.now(), autor = p.autor || autorAtual();   // o autor é fixado antes de qualquer espera (ex.: logout)
+  const reg = {id:idLog(agora), ts:agora, data_hora:fmtDataHora(agora),
+    autor_id:autor.id, autor_nome:autor.nome, autor_rg:autor.rg || "", autor_patente:autor.patente || "", autor_email:autor.email || "",
+    categoria:p.categoria, acao:p.acao, descricao:cortar(p.descricao, 500),
+    detalhes_anteriores:p.antes ?? null, detalhes_novos:p.depois ?? null,
+    caminho:p.caminho || "", sessao:SESSAO_ID, dispositivo:dispositivo()};
+  try {
+    const ip = await obterIp(); if(ip) reg.ip = ip;
+    await gravarLog(reg);
+    if(admin && LOG.carregado && !LOG.itens.some(x => x.id === reg.id)){ LOG.itens.unshift(JSON.parse(JSON.stringify(reg))); pintarLogs(); }
+    return true;
+  } catch(e){
+    console.warn("Falha ao gravar o log de auditoria:", e);
+    LOG.pendentes.push(reg); pintarLogs();
+    return false;
+  }
+}
+const LOG_LOGIN  = () => ({categoria:"SISTEMA", acao:"ACESSOU", descricao:"Entrou no painel administrativo", caminho:"sessao"});
+const LOG_LOGOUT = () => ({categoria:"SISTEMA", acao:"ACESSOU", descricao:"Encerrou a sessão administrativa", caminho:"sessao"});
+function esquecerLogs(){ Object.assign(LOG, {itens:[], cursor:null, fim:false, carregando:false, carregado:false, erro:""}); }
+
+// ---------- leitura, paginada ----------
+async function buscarLogs(cursor){
+  if(DEMO){
+    const todos = lerLogsDemo(), ini = cursor || 0, itens = todos.slice(ini, ini + LOG_PAGINA);
+    return {itens, cursor:ini + itens.length, fim:ini + itens.length >= todos.length};
+  }
+  let q = firebase.database().ref("auditoria").orderByKey();
+  q = cursor ? q.endAt(cursor).limitToLast(LOG_PAGINA + 1) : q.limitToLast(LOG_PAGINA);
+  const snap = await q.once("value"), bruto = [];
+  snap.forEach(c => { bruto.push({...c.val(), id:c.key}); });      // (sem retorno: retornar true cancelaria o forEach)
+  bruto.reverse();                                                  // mais recente primeiro
+  const itens = cursor ? bruto.filter(x => x.id !== cursor) : bruto;
+  return {itens, cursor:bruto.at(-1)?.id ?? cursor, fim:bruto.length < (cursor ? LOG_PAGINA + 1 : LOG_PAGINA)};
+}
+async function carregarLogs(reiniciar){
+  if(LOG.carregando || !admin) return;
+  LOG.carregando = true; LOG.erro = "";
+  if(reiniciar){ LOG.itens = []; LOG.cursor = null; LOG.fim = false; }
+  pintarLogs();
+  try {
+    await reenviarPendentes();
+    const r = await buscarLogs(LOG.cursor);
+    const vistos = new Set(LOG.itens.map(x => x.id));
+    LOG.itens.push(...r.itens.filter(x => !vistos.has(x.id)));
+    LOG.itens.sort((a,b) => (b.ts || 0) - (a.ts || 0));
+    LOG.cursor = r.cursor; LOG.fim = r.fim;
+  } catch(e){
+    LOG.erro = /permission/i.test(e?.message || "")
+      ? "Sem permissão para ler os registros. Publique a regra do nó \"auditoria\" no Firebase (arquivo regras-auditoria.json)."
+      : "Não foi possível carregar os registros: " + (e?.message || e);
+  }
+  LOG.carregado = true; LOG.carregando = false; pintarLogs();
+}
+
+// ---------- filtros e exportação ----------
+function logsFiltrados(){
+  const q = semAcento(LOG.busca), agora = Date.now();
+  const limite = LOG.periodo === "hoje" ? new Date().setHours(0,0,0,0) : LOG.periodo === "7" ? agora - 7 * 864e5 : LOG.periodo === "30" ? agora - 30 * 864e5 : 0;
+  return LOG.itens.filter(x => (!LOG.cat || x.categoria === LOG.cat) && (!LOG.acao || x.acao === LOG.acao) && (x.ts || 0) >= limite &&
+    (!q || semAcento([x.autor_nome, x.autor_rg, x.autor_id, x.autor_patente, x.descricao, x.id, idCurto(x.id), x.categoria, x.acao].join(" ")).includes(q)));
+}
+function exportarLogs(){
+  const v = logsFiltrados();
+  if(!v.length) return alert("Não há registros para exportar com os filtros atuais.");
+  const cab = ["ID do log","Data/hora","ID do responsável","Responsável","Patente","Categoria","Ação","Descrição","Antes","Depois","Sessão","Dispositivo","IP"];
+  const j = x => x == null ? "" : typeof x === "string" ? x : JSON.stringify(x);
+  // células que começam com = + - @ viram texto, para não serem executadas como fórmula no Excel
+  const cel = t => { t = String(t ?? ""); if(/^[=+\-@\t\r]/.test(t)) t = "'" + t; return '"' + t.replace(/"/g,'""') + '"'; };
+  const linhas = [cab, ...v.map(x => [x.id, x.data_hora, idAutor(x), x.autor_nome, x.autor_patente, x.categoria, x.acao, x.descricao, j(x.detalhes_anteriores), j(x.detalhes_novos), x.sessao, x.dispositivo, x.ip])]
+    .map(l => l.map(cel).join(";"));
+  const url = URL.createObjectURL(new Blob(["\ufeff" + linhas.join("\r\n")], {type:"text/csv;charset=utf-8"}));
+  const a = el("a",{href:url,download:`logs-auditoria-${hoje()}.csv`});
+  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+// ---------- interface ----------
+// (dataset é somente leitura: não pode ir dentro das props do el(), que usa Object.assign)
+const selo = c => { const s = el("span",{className:"tag lg-cat",textContent:c}); s.dataset.cat = c; return s; };
+const seloAcao = a => el("span",{className:"tag lg-acao " + (LOG_CLASSE_ACAO[a] || "neutro"),textContent:a});
+function tabelaLogs(itens){
+  const cab = ["Data / hora","Responsável","Categoria","Ação","Descrição da alteração","Detalhes"];
+  const tr = x => el("tr",{},
+    el("td",{className:"mono lg-data",textContent:x.data_hora || fmtDataHora(x.ts)}),
+    el("td",{}, el("div",{className:"lg-resp"},
+      el("span",{className:"mono lg-rg",textContent:idAutor(x)}),
+      el("span",{className:"lg-nome",textContent:x.autor_nome || "—"}),
+      x.autor_patente ? el("span",{className:"meta lg-pat",textContent:x.autor_patente}) : null)),
+    el("td",{}, selo(x.categoria)),
+    el("td",{}, seloAcao(x.acao)),
+    el("td",{className:"lg-desc",textContent:x.descricao}),
+    el("td",{}, botao("Detalhes",ev => abrirLog(x, ev.currentTarget))));
+  const quadro = el("div",{className:"tabela lg"}, el("table",{},
+    el("thead",{}, el("tr",{}, cab.map(c => el("th",{textContent:c})))),
+    el("tbody",{}, itens.map(tr))));
+  quadro.querySelectorAll("tbody tr").forEach(r => [...r.children].forEach((td,i) => td.dataset.label = cab[i]));
+  return quadro;
+}
+function pintarLogs(){
+  const {area, mais, resumo} = LOG;
+  if(!admin || !area || !area.isConnected) return;
+  const v = logsFiltrados(), filtrando = !!(LOG.busca || LOG.cat || LOG.acao || LOG.periodo !== "todos");
+  resumo.replaceChildren(...[
+    el("span",{className:"pill"}, el("b",{textContent:String(v.length)}), "exibido(s)"),
+    el("span",{className:"pill"}, el("b",{textContent:String(LOG.itens.length)}), "carregado(s)"),
+    LOG.fim && LOG.itens.length ? el("span",{className:"pill ok"}, el("i",{className:"pulso"}), "histórico completo") : null,
+    LOG.pendentes.length ? el("span",{className:"pill pend"}, el("b",{textContent:String(LOG.pendentes.length)}), "não gravado(s)") : null
+  ].filter(Boolean));
+  const corpo = [];
+  if(LOG.erro) corpo.push(vazio(LOG.erro));
+  if(LOG.pendentes.length) corpo.push(vazio(`${LOG.pendentes.length} registro(s) não puderam ser gravados (sem conexão ou sem permissão). Use “Atualizar” para tentar de novo.`));
+  if(LOG.carregando && !LOG.itens.length) for(let i = 0; i < 7; i++) corpo.push(el("div",{className:"sk l"}));
+  else if(!v.length && !LOG.erro) corpo.push(vazio(LOG.itens.length
+    ? "Nenhum registro corresponde aos filtros." + (LOG.fim ? "" : " Carregue mais registros para ampliar a busca.")
+    : "Nenhuma alteração registrada ainda. As próximas ações do administrativo aparecerão aqui."));
+  else if(v.length) corpo.push(tabelaLogs(v));
+  area.replaceChildren(...corpo.filter(Boolean));
+  mais.replaceChildren(...[
+    filtrando && !LOG.fim && LOG.itens.length ? el("span",{className:"meta",textContent:`Filtros aplicados apenas aos ${LOG.itens.length} registros carregados.`}) : null,
+    LOG.carregando && LOG.itens.length ? el("span",{className:"meta",textContent:"Carregando…"}) : null,
+    !LOG.carregando && !LOG.fim && LOG.itens.length ? botao("Carregar mais registros",() => carregarLogs(false),"lg-btn") : null,
+    !LOG.carregando && LOG.fim && LOG.itens.length ? el("span",{className:"meta",textContent:"Fim do histórico."}) : null
+  ].filter(Boolean));
+}
+
+// modal "antes vs. depois"
+const LOGM = {fundo:null, painel:null, volta:null};
+function fecharLog(rapido){
+  const {fundo, painel, volta} = LOGM;
+  if(!painel) return;
+  LOGM.fundo = LOGM.painel = LOGM.volta = null;
+  document.body.style.overflow = "";
+  fundo.classList.remove("on"); painel.classList.remove("on");
+  const fim = () => { fundo.remove(); painel.remove(); };
+  rapido ? fim() : setTimeout(fim, 260);
+  try { volta?.focus({preventScroll:true}); } catch(e){}
+}
+document.addEventListener("keydown", e => { if(e.key === "Escape") fecharLog(); });
+
+function secaoDiff(antes, depois){
+  const objeto = v => v != null && typeof v === "object" && !Array.isArray(v);
+  const txt = v => v == null || v === "" ? "—" : typeof v === "object" ? JSON.stringify(v) : String(v);
+  let esq = [], dir = [], iguais = [];
+  if(objeto(antes) || objeto(depois)){
+    const a = objeto(antes) ? antes : {}, d = objeto(depois) ? depois : {};
+    const ks = [...new Set([...Object.keys(a), ...Object.keys(d)])];
+    const mudou = k => JSON.stringify(a[k]) !== JSON.stringify(d[k]);
+    const linha = (o, k, t) => el("div",{className:"df-l " + t}, el("span",{className:"df-k",textContent:k}), el("span",{className:"df-v",textContent:k in o ? txt(o[k]) : "—"}));
+    esq = antes == null ? [] : ks.filter(mudou).map(k => linha(a,k,"del"));
+    dir = depois == null ? [] : ks.filter(mudou).map(k => linha(d,k,"add"));
+    iguais = ks.filter(k => !mudou(k)).map(k => el("div",{className:"df-l"}, el("span",{className:"df-k",textContent:k}), el("span",{className:"df-v",textContent:txt(a[k])})));
+  } else {
+    const la = antes == null ? [] : String(antes).split("\n"), ld = depois == null ? [] : String(depois).split("\n");
+    const sa = new Set(la), sd = new Set(ld), nb = t => t === "" ? "\u00a0" : t;
+    esq = la.map(l => el("div",{className:"df-t" + (sd.has(l) ? "" : " del"),textContent:nb(l)}));
+    dir = ld.map(l => el("div",{className:"df-t" + (sa.has(l) ? "" : " add"),textContent:nb(l)}));
+  }
+  const coluna = (cls, tit, itens, msg) => el("section",{className:"df-col " + cls},
+    el("div",{className:"df-h",textContent:tit}), itens.length ? itens : el("div",{className:"df-vazio",textContent:msg}));
+  return el("div",{className:"lg-diff"},
+    el("div",{className:"df-cols"},
+      coluna("ant","Valor anterior",esq, antes == null ? "Não existia antes (novo registro)." : "Sem diferenças nesta coluna."),
+      coluna("nov","Novo valor",dir, depois == null ? "Registro removido (sem novo valor)." : "Sem diferenças nesta coluna.")),
+    iguais.length ? el("details",{className:"df-iguais"}, el("summary",{textContent:`${iguais.length} campo(s) sem alteração`}), el("div",{className:"df-col"}, iguais)) : null);
+}
+function abrirLog(x, gatilho){
+  fecharLog(true);
+  const volta = gatilho || document.activeElement;
+  const cel = (k, v) => el("div",{className:"f-cel"}, el("span",{className:"k",textContent:k}), el("span",{className:"v"}, v));
+  const mono = t => t ? el("span",{className:"mono",textContent:String(t)}) : NIL();
+  const temDiff = x.detalhes_anteriores != null || x.detalhes_novos != null;
+  const fundo = el("div",{id:"lg-fundo",onclick:() => fecharLog()});
+  const fechar = el("button",{type:"button",className:"f-x",textContent:"✕",onclick:() => fecharLog()}); fechar.setAttribute("aria-label","Fechar detalhes");
+  const painel = el("aside",{id:"lg-modal"},
+    el("div",{className:"lg-topo"},
+      el("div",{className:"lg-badges"},
+        selo(x.categoria), seloAcao(x.acao)),
+      el("h3",{id:"lg-titulo",textContent:"Registro " + idCurto(x.id)}),
+      el("div",{className:"meta mono",textContent:x.data_hora || fmtDataHora(x.ts)}),
+      fechar),
+    el("div",{className:"lg-corpo"},
+      el("p",{className:"lg-desc-full",textContent:x.descricao}),
+      el("div",{className:"f-grade"},
+        cel("Responsável", x.autor_nome || "—"),
+        cel("ID funcional", mono(x.autor_rg)),
+        cel("Patente", x.autor_patente || NIL()),
+        cel("Conta (UID / e-mail)", mono([x.autor_id, x.autor_email].filter(Boolean).join(" · "))),
+        cel("ID completo da operação", mono(x.id)),
+        cel("Sessão", mono(x.sessao)),
+        cel("Dispositivo", x.dispositivo || NIL()),
+        cel("IP", x.ip ? mono(x.ip) : el("span",{className:"meta",textContent:"Não coletado"})),
+        cel("Recurso afetado", mono(x.caminho))),
+      temDiff ? el("section",{className:"f-sec"}, el("h4",{textContent:"Antes vs. depois"}), secaoDiff(x.detalhes_anteriores, x.detalhes_novos))
+              : el("div",{className:"f-item vazio"}, NIL(), el("span",{textContent:"Esta ação não tem conteúdo para comparar."}))));
+  painel.setAttribute("role","dialog"); painel.setAttribute("aria-modal","true"); painel.setAttribute("aria-labelledby","lg-titulo");
+  document.body.append(fundo, painel);
+  document.body.style.overflow = "hidden";
+  Object.assign(LOGM, {fundo, painel, volta});
+  requestAnimationFrame(() => { fundo.classList.add("on"); painel.classList.add("on"); fechar.focus({preventScroll:true}); });
+}
+
+// sub-aba "Logs" do administrativo
+function telaLogs(){
+  const area = el("div",{className:"lg-area"}), mais = el("div",{className:"lg-mais"}), resumo = el("div",{className:"pills"});
+  Object.assign(LOG, {area, mais, resumo});
+  const entrada = el("input",{type:"search",placeholder:"Buscar por responsável, ID ou termo da descrição",ariaLabel:"Buscar nos logs",autocomplete:"off",value:LOG.busca,
+    oninput:e => { LOG.busca = e.target.value; limpar.hidden = !LOG.busca; pintarLogs(); }});
+  const limpar = el("button",{type:"button",className:"limpar",title:"Limpar busca",textContent:"✕",hidden:!LOG.busca,
+    onclick:() => { LOG.busca = ""; entrada.value = ""; limpar.hidden = true; pintarLogs(); entrada.focus(); }});
+  limpar.setAttribute("aria-label","Limpar busca");
+  const lupa = el("span",{className:"lupa",innerHTML:'<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>'});
+  const seletor = (rotulo, opcoes, chave) => {
+    const s = el("select",{ariaLabel:rotulo,onchange:e => { LOG[chave] = e.target.value; pintarLogs(); }}, opcoes.map(([v,t]) => el("option",{value:v,textContent:t})));
+    s.value = LOG[chave]; return s;
+  };
+  const eu = autorAtual(), p = perfilLog();
+  const nomeP = el("input",{placeholder:"Seu nome (opcional)",ariaLabel:"Seu nome nos registros",maxLength:60,value:p.nome || ""});
+  const idP = el("input",{placeholder:"Seu ID funcional (preenche a patente)",ariaLabel:"Seu ID funcional",maxLength:20,value:p.rg || ""});
+  const perfil = el("details",{className:"card lg-perfil"},
+    el("summary",{textContent:"Minha identificação nos registros"}),
+    el("p",{className:"meta",textContent:"Os registros usam sua conta de login. Informe seu ID funcional para que nome e patente apareçam junto com cada alteração que você fizer."}),
+    el("div",{className:"form"}, nomeP, idP, botao("Salvar identificação",() => {
+      try { localStorage.setItem(chavePerfil(), JSON.stringify({nome:nomeP.value.trim(), rg:idP.value.trim()})); } catch(e){}
+      alert("Identificação salva neste navegador."); desenhar();
+    },"pri")));
+  const resp = [eu.nome, eu.rg ? "ID " + eu.rg : "", eu.patente].filter(Boolean).join(" · ");
+  const tela = [titulo("Logs de auditoria"),
+    el("p",{className:"meta lg-quem",textContent:"Alterações registradas como: " + resp}),
+    resumo,
+    el("div",{className:"filtros"},
+      el("div",{className:"busca"}, lupa, entrada, limpar),
+      seletor("Filtrar por categoria",[["","Todas as categorias"], ...LOG_CATEGORIAS.map(c => [c, cap(c)])],"cat"),
+      seletor("Filtrar por tipo de ação",[["","Todas as ações"], ...LOG_ACOES.map(a => [a, cap(a)])],"acao"),
+      seletor("Filtrar por período",LOG_PERIODOS,"periodo"),
+      botao("↻ Atualizar",() => carregarLogs(true),"lg-btn"),
+      botao("⇩ Exportar CSV",exportarLogs,"lg-btn")),
+    area, mais, perfil];
+  if(!LOG.carregado && !LOG.carregando) carregarLogs(true); else pintarLogs();
+  return tela;
 }
 
 const telas = {
@@ -1369,8 +1894,8 @@ const telas = {
     const areaAdm = el("div");
     const filtrarAdm = () => areaAdm.replaceChildren(tabela(membros().filter(x => (x.nome+" "+x.rg+" "+x.patente).toLowerCase().includes(buscaAdm.toLowerCase())), true));
     filtrarAdm();
-    const menu = el("div",{className:"secoes"}, ["Membros","Avisos","Patentes","Regulamento","Rodapé"].map(n =>
-      botao(n,() => { secao = n; desenhar(); }, n === secao ? "pri" : "")));
+    const menu = el("div",{className:"secoes"}, ["Membros","Avisos","Patentes","Regulamento","Rodapé","Logs"].map(n =>
+      botao(n,() => { secao = n; if(n === "Logs") LOG.carregado = false; desenhar(); }, n === secao ? "pri" : "")));
     const partes = {
       Membros: () => [titulo(editM ? "Editar membro" : "Novo membro"), formM,
         el("div",{className:"filtros"}, el("input",{type:"search",placeholder:"Buscar membro para editar",value:buscaAdm,oninput:e => { buscaAdm = e.target.value; filtrarAdm(); }})), areaAdm],
@@ -1383,7 +1908,8 @@ const telas = {
       },"pri"))],
       Regulamento: () => [titulo("Regulamento"),
       el("div",{className:"card"}, reg, botao("Salvar regulamento",async () => { if(await salvar("regulamento", reg.value)) alert("Regulamento salvo."); },"pri"))],
-      "Rodapé": telaRodape
+      "Rodapé": telaRodape,
+      Logs: telaLogs
     };
     return [menu, partes[secao]()];
   }
@@ -1431,9 +1957,9 @@ async function iniciar(){
     try { admin = sessionStorage.getItem("bpchoque_adm") === "1"; } catch(e){}
     entrar = async (email, senha) => {
       if(email !== DEMO_LOGIN.email || senha !== DEMO_LOGIN.senha) throw new Error("login");
-      sessao(true); const d = destino || "admin"; destino = null; ir(d);
+      sessao(true); registrarLog(LOG_LOGIN()); const d = destino || "admin"; destino = null; ir(d);
     };
-    sair = () => { sessao(false); ir("avisos"); };
+    sair = () => { registrarLog(LOG_LOGOUT()); sessao(false); esquecerLogs(); ir("avisos"); };
     desenhar(); splashSinal("dados");
     return;
   }
@@ -1450,7 +1976,7 @@ async function iniciar(){
     if(!(["admin","estagio","avaliar","baixa"].includes(aba) && f && /INPUT|TEXTAREA|SELECT/.test(f.tagName))) desenhar();
   };
   entrar = (e,s) => firebase.auth().signInWithEmailAndPassword(e,s);
-  sair = async () => { await firebase.auth().signOut(); editM = editA = rascunho = avaliacao = null; ir("avisos"); };
+  sair = async () => { if(admin) await registrarLog(LOG_LOGOUT()); await firebase.auth().signOut(); esquecerLogs(); editM = editA = rascunho = avaliacao = null; ir("avisos"); };
   db.ref("bpchoque").on("value", s => {
     dados = {...structuredClone(PADRAO), ...s.val()};
     redesenhar(); splashSinal("dados");
@@ -1462,6 +1988,13 @@ async function iniciar(){
     refBaixas.off(); baixasOnline = {}; erroBaixas = false;
     if(admin) refNotas.on("value", s => { notasOnline = s.val() || {}; if(aba === "estagio") redesenhar(); }, () => { erroEstagio = true; redesenhar(); });
     if(admin) refBaixas.on("value", s => { baixasOnline = s.val() || {}; if(aba === "baixa") redesenhar(); }, () => { erroBaixas = true; redesenhar(); });
+    if(!admin) esquecerLogs();
+    else {
+      let novaSessao = true;
+      try { novaSessao = !sessionStorage.getItem("bpchoque_log_acesso_" + u.uid); sessionStorage.setItem("bpchoque_log_acesso_" + u.uid, "1"); } catch(e){}
+      if(novaSessao) registrarLog(LOG_LOGIN());
+      reenviarPendentes().catch(() => {});
+    }
     desenhar();
   });
 }
