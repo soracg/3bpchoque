@@ -165,6 +165,18 @@ header{background:linear-gradient(180deg,rgba(5,5,5,.5),rgba(5,5,5,.78)),linear-
 .bx-exo{color:#ff8080;border-color:#6a1e1e}
 .bx-trf{color:#e6c15a;border-color:#5c4a08}
 .bx-ped{color:var(--dim)}
+/* administrativo: coluna de ações fixa à direita (botões sempre visíveis) e nome fixo à esquerda */
+.tabela.adm th,.tabela.adm td{padding:8px 7px}
+.tabela.adm th:last-child,.tabela.adm td:last-child{position:sticky;right:0;z-index:2;background:var(--card);border-left:1px solid #3a2e08;box-shadow:-12px 0 12px -10px #000}
+.tabela.adm th:nth-child(2),.tabela.adm td:nth-child(2){position:sticky;left:0;z-index:2;background:var(--card);box-shadow:12px 0 12px -10px #000}
+.tabela.adm td:last-child .acoes{gap:4px}
+.tabela.adm td button{min-width:34px;padding:6px 9px}
+.rot{display:none}
+button.perigo:hover{color:#ff7b7b;border-color:#b33}
+@media(max-width:900px){
+  .tabela.adm th:last-child,.tabela.adm td:last-child,.tabela.adm th:nth-child(2),.tabela.adm td:nth-child(2){position:static;background:none;box-shadow:none;border-left:0}
+  .rot{display:inline}
+}
 /* ===== rodapé: registros de campo (capturas do jogo) ===== */
 #galeria{position:relative;margin-top:28px;padding:14px 0 20px;background:linear-gradient(180deg,rgba(252,196,12,.06),transparent 45%),#050505;border-top:2px solid var(--gold);overflow:hidden;--g:14px}
 #galeria::before{content:"";position:absolute;top:-2px;left:-30%;height:2px;width:30%;background:linear-gradient(90deg,transparent,#fff7c7,transparent);animation:galvarre 5s linear infinite;pointer-events:none;z-index:3}
@@ -351,7 +363,7 @@ const avisos = () => lista(dados.avisos).sort((a,b) => (b.urgente?1:0)-(a.urgent
 function tabela(itens, editar){
   if(!itens.length) return vazio("Nenhum membro encontrado.");
   const cab = ["ID","Nome e sobrenome","Patente","Símbolo","Lote","Função",...Object.values(GRUPOS),"Admissão","Última promoção","Frequência"].concat(editar ? ["Ações"] : []);
-  const quadro = el("div",{className:"tabela"}, el("table",{},
+  const quadro = el("div",{className:"tabela" + (editar ? " adm" : "")}, el("table",{},
     el("thead",{}, el("tr",{}, cab.map(c => el("th",{textContent:c})))),
     el("tbody",{}, itens.map(m => el("tr",{},
       [m.rg,m.nome,m.patente].map(v => el("td",{textContent:v})),
@@ -362,9 +374,11 @@ function tabela(itens, editar){
       [m.admissao,m.promocao].map(d => el("td",{textContent:d ? dataBR(d) : "—"})),
       el("td",{}, el("span",{className:"tag "+m.status,textContent:m.status})),
       editar && el("td",{}, el("div",{className:"acoes"},
-        botao("▲",() => mover(m,-1)), botao("▼",() => mover(m,1)),
+        Object.assign(botao("▲",() => mover(m,-1)),{title:"Promover",ariaLabel:"Promover " + m.nome}),
+        Object.assign(botao("▼",() => mover(m,1)),{title:"Rebaixar",ariaLabel:"Rebaixar " + m.nome}),
         botao("Editar",() => { editM = m.id; desenhar(); scrollTo(0,0); }),
-        botao("Remover",() => confirm("Remover "+m.nome+"?") && salvar("membros/"+m.id, null)))))))));
+        el("button",{type:"button",className:"perigo",title:"Remover",ariaLabel:"Remover " + m.nome,onclick:() => confirm("Remover "+m.nome+"?") && salvar("membros/"+m.id, null)},
+          "✕", el("span",{className:"rot",textContent:" Remover"})))))))));
   quadro.querySelectorAll("tbody tr").forEach(tr => [...tr.children].forEach((td,i) => td.dataset.label = cab[i]));
   return quadro;
 }
