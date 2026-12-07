@@ -626,6 +626,9 @@ body.revela>header,body.revela>main{animation:revelar .85s cubic-bezier(.2,.7,.2
   .lg-corpo{padding:14px 16px 22px}
 }
 @media(prefers-reduced-motion:reduce){#lg-modal,#lg-fundo{transition:none}}
+.tag.fn-cadm{color:#fda4af;background:rgba(251,113,133,.1);border-color:rgba(251,113,133,.42)}
+.tag.fn-cop{color:#bef264;background:rgba(163,230,53,.09);border-color:rgba(163,230,53,.4)}
+.fn-lista{display:flex;flex-wrap:wrap;gap:4px;max-width:260px}
 </style>
 <script>try{document.documentElement.classList.add(sessionStorage.getItem("bpchoque_splash")?"sem-splash":"trava")}catch(e){document.documentElement.classList.add("trava")}</script>
 </head>
@@ -809,7 +812,7 @@ function tabelaPub(itens){
     ["Patente", m => el("td",{textContent:m.patente})],
     ["Símbolo", m => el("td",{}, tipar(insignia(m.patente), m.patente, "pat"))],
     ["Lote", m => el("td",{className:"mono"}, m.lote || NIL())],
-    ["Função", m => el("td",{}, m.funcao ? el("span",{className:"tag fn " + classeFuncao(m.funcao),textContent:m.funcao}) : NIL())]];
+    ["Função", m => el("td",{}, tagsFuncao(m))]];
   if(tem("laurea") || tem("condecoracoes")) cols.push(["Láureas e condecorações", m => el("td",{}, mesclar(m))]);
   if(tem("cursos")) cols.push(["Cursos", m => el("td",{}, icones(m,"cursos"))]);
   if(tem("especializacoes")) cols.push(["Especialização", m => el("td",{}, icones(m,"especializacoes"))]);
@@ -899,7 +902,7 @@ function abrirFicha(m){
       el("div",{className:"f-grade"},
         cel("Frequência", el("span",{className:"tag st " + m.status}, el("i"), m.status)),
         cel("Lote", m.lote || NIL()),
-        cel("Função", m.funcao ? el("span",{className:"tag fn " + classeFuncao(m.funcao),textContent:m.funcao}) : NIL()),
+        cel("Função", tagsFuncao(m)),
         cel("Admissão", m.admissao ? dataBR(m.admissao) : NIL()),
         cel("Última promoção", m.promocao ? dataBR(m.promocao) : NIL())),
       el("section",{className:"f-sec"}, el("h4",{textContent:"Histórico"}),
@@ -949,7 +952,7 @@ function tabela(itens, editar){
       el("td",{className:"mono id",textContent:m.rg}), el("td",{className:"nome",textContent:m.nome}), el("td",{textContent:m.patente}),
       el("td",{}, tipar(insignia(m.patente), m.patente, "pat")),
       el("td",{className:"mono"}, m.lote || NIL()),
-      el("td",{}, m.funcao ? el("span",{className:"tag fn " + classeFuncao(m.funcao),textContent:m.funcao}) : NIL()),
+      el("td",{}, tagsFuncao(m)),
       Object.keys(GRUPOS).map(g => el("td",{}, icones(m,g))),
       [m.admissao,m.promocao].map(d => el("td",{className:"mono"}, d ? dataBR(d) : NIL())),
       el("td",{}, el("span",{className:"tag st "+m.status}, el("i"), m.status)),
@@ -963,11 +966,20 @@ function tabela(itens, editar){
   return editar ? quadro : el("div",{className:"hud"}, el("div",{className:"tabela pub"}, el("div",{className:"rolagem"}, quadro.firstChild)));
 }
 const LOTES = ["Btl.","1ª","2ª","3ª"];
-const FUNCOES = ["Operacional","Sub CMD 1ª CIA","Sub CMD 2ª CIA","Instrutor","Comandante","Sub Comandante"];
-const classeFuncao = f => { const t = String(f).toUpperCase(); return /SUB\W*COMANDANTE/.test(t) ? "fn-sub" : /COMANDANTE/.test(t) ? "fn-cmd" : /INSTRUTOR/.test(t) ? "fn-ins" : /SUB\W*CMD\W*1/.test(t) ? "fn-s1" : /SUB\W*CMD\W*2/.test(t) ? "fn-s2" : /1\W*CIA/.test(t) ? "fn-c1" : /2\W*CIA/.test(t) ? "fn-c2" : /OPERACIONAL/.test(t) ? "fn-op" : ""; };
+const FUNCOES = ["Operacional","Sub CMD 1ª CIA","Sub CMD 2ª CIA","Instrutor","Comandante","Sub Comandante","Coord. ADM","Coord. OP"];
+// o membro pode ter várias funções; cadastros antigos guardam um texto só, e continuam valendo
+const funcoesDe = m => [m?.funcao].flat().filter(Boolean);
+const tagsFuncao = m => { const f = funcoesDe(m); return f.length ? el("div",{className:"fn-lista"}, f.map(x => el("span",{className:"tag fn " + classeFuncao(x),textContent:x}))) : NIL(); };
+const classeFuncao = f => { const t = String(f).toUpperCase(); return /COORD\W*ADM/.test(t) ? "fn-cadm" : /COORD\W*OP/.test(t) ? "fn-cop" : /SUB\W*COMANDANTE/.test(t) ? "fn-sub" : /COMANDANTE/.test(t) ? "fn-cmd" : /INSTRUTOR/.test(t) ? "fn-ins" : /SUB\W*CMD\W*1/.test(t) ? "fn-s1" : /SUB\W*CMD\W*2/.test(t) ? "fn-s2" : /1\W*CIA/.test(t) ? "fn-c1" : /2\W*CIA/.test(t) ? "fn-c2" : /OPERACIONAL/.test(t) ? "fn-op" : ""; };
 // lista de opções (um valor antigo fora da lista continua selecionável, para não se perder ao editar)
 const selecaoOpc = (nome, vazio, opcoes, valor) => { const s = el("select",{name:nome,ariaLabel:vazio},
   [el("option",{value:"",textContent:vazio}), ...[...new Set([...opcoes, valor].filter(Boolean))].map(o => el("option",{value:o,textContent:o}))]); s.value = valor || ""; return s; };
+// caixas de marcação das funções (várias por membro)
+function escolhaFuncoes(marcadas){
+  const todas = [...new Set([...FUNCOES, ...marcadas])];
+  return el("details",{}, el("summary",{textContent:"Funções" + (marcadas.length ? ` (${marcadas.length})` : "")}),
+    el("div",{className:"opcoes"}, todas.map(f => el("label",{}, el("input",{type:"checkbox",name:"funcao",value:f,checked:marcadas.includes(f)}), f))));
+}
 // caixas de marcação de láurea, condecorações, cursos e especializações
 function escolhas(m, g){
   const marcados = itensDe(m,g), unico = g === "laurea";
@@ -1446,7 +1458,7 @@ function legivel(raiz, o){
   if(raiz === "patentes") return Object.values(o).map((p,i) => `${pad2(i+1)}. ${p}`).join("\n");
   if(raiz === "regulamento") return cortar(o, 20000);
   if(raiz === "membros") return limparObj({
-    "ID":o.rg, "Nome":o.nome, "Patente":o.patente, "Lote":o.lote, "Função":o.funcao, "Frequência":o.status,
+    "ID":o.rg, "Nome":o.nome, "Patente":o.patente, "Lote":o.lote, "Função":funcoesDe(o).join(", "), "Frequência":o.status,
     "Admissão":o.admissao ? dataBR(o.admissao) : "", "Última promoção":o.promocao ? dataBR(o.promocao) : "",
     ...Object.fromEntries(Object.entries(GRUPOS).map(([g,t]) => [t, itensDe(o,g).map(k => CATALOGO[g][k]).join(", ")]))});
   if(raiz === "avisos") return limparObj({"Título":o.titulo, "Texto":o.texto, "Urgente":o.urgente ? "Sim" : "Não", "Imagem":descImagem(o.imagem),
@@ -1802,7 +1814,7 @@ const telas = {
   membros(){
     const area = el("div");
     const filtrar = () => area.replaceChildren(tabela(membros().filter(m =>
-      (!filtro || m.patente === filtro) && (m.nome+" "+m.rg+" "+m.patente+" "+(m.lote||"")+" "+(m.funcao||"")+" "+Object.keys(GRUPOS).flatMap(g => itensDe(m,g).map(k => CATALOGO[g][k])).join(" ")).toLowerCase().includes(busca.toLowerCase()))));
+      (!filtro || m.patente === filtro) && (m.nome+" "+m.rg+" "+m.patente+" "+(m.lote||"")+" "+funcoesDe(m).join(" ")+" "+Object.keys(GRUPOS).flatMap(g => itensDe(m,g).map(k => CATALOGO[g][k])).join(" ")).toLowerCase().includes(busca.toLowerCase()))));
     const s = el("select",{ariaLabel:"Filtrar por patente",onchange:e => { filtro = e.target.value; filtrar(); }},
       el("option",{value:"",textContent:"Todas as patentes"}), patentes().map(p => el("option",{value:p,textContent:p})));
     s.value = filtro;
@@ -1858,6 +1870,7 @@ const telas = {
     const formM = el("form",{className:"form card",onsubmit:async e => {
         e.preventDefault(); const fd = new FormData(e.target), v = Object.fromEntries(fd);
         for(const g of ["condecoracoes","cursos","especializacoes"]) v[g] = fd.getAll(g);
+        v.funcao = fd.getAll("funcao");
         // a data da promoção muda sozinha quando a patente muda
         const antes = (dados.membros || {})[editM];
         v.promocao = !antes ? "" : antes.patente !== v.patente ? hoje() : antes.promocao || "";
@@ -1865,7 +1878,7 @@ const telas = {
         if(!await salvar("membros/"+id, v)) editM = id;
       }},
       campo("rg","ID",m.rg), campo("nome","Nome e sobrenome",m.nome),
-      selecaoOpc("lote","Sem lote",LOTES,m.lote), selecaoOpc("funcao","Sem função",FUNCOES,m.funcao ?? (m.id ? "" : "Operacional")),
+      selecaoOpc("lote","Sem lote",LOTES,m.lote), escolhaFuncoes(editM ? funcoesDe(m) : ["Operacional"]),
       selecao("patente",[...new Set([...patentes(), m.patente].filter(Boolean))],m.patente || patentes().at(-1)),
       selecao("status",STATUS,STATUS.includes(m.status) ? m.status : "Ativo"),
       rotulo("Data de admissão",el("input",{type:"date",name:"admissao",value:editM ? m.admissao || "" : hoje()})),
