@@ -166,6 +166,7 @@ header{background:linear-gradient(180deg,rgba(5,5,5,.5),rgba(5,5,5,.78)),linear-
 .fn-s1{color:#9cc9a0;border-color:#9cc9a0}
 .fn-s2{color:#f3e51c;border-color:#f3e51c}
 .fn-ins{color:#8ec5ff;border-color:#2f5d8a}
+.fn-est{color:#f6d56a;background:rgba(252,196,12,.10);border-color:rgba(252,196,12,.45)}
 .bx-exo{color:#ff8080;border-color:#6a1e1e}
 .bx-trf{color:#e6c15a;border-color:#5c4a08}
 .bx-ped{color:var(--dim)}
@@ -997,11 +998,11 @@ function tabela(itens, editar){
   return editar ? quadro : el("div",{className:"hud"}, el("div",{className:"tabela pub"}, el("div",{className:"rolagem"}, quadro.firstChild)));
 }
 const LOTES = ["Btl.","1ª","2ª","3ª"];
-const FUNCOES = ["Operacional","Sub CMD 1ª CIA","Sub CMD 2ª CIA","Instrutor","Comandante","Sub Comandante","Coord. ADM","Coord. OP"];
+const FUNCOES = ["Operacional","Estagiário","Sub CMD 1ª CIA","Sub CMD 2ª CIA","Instrutor","Comandante","Sub Comandante","Coord. ADM","Coord. OP"];
 // o membro pode ter várias funções; cadastros antigos guardam um texto só, e continuam valendo
 const funcoesDe = m => [m?.funcao].flat().filter(Boolean);
 const tagsFuncao = m => { const f = funcoesDe(m); return f.length ? el("div",{className:"fn-lista"}, f.map(x => el("span",{className:"tag fn " + classeFuncao(x),textContent:x}))) : NIL(); };
-const classeFuncao = f => { const t = String(f).toUpperCase(); return /COORD\W*ADM/.test(t) ? "fn-cadm" : /COORD\W*OP/.test(t) ? "fn-cop" : /SUB\W*COMANDANTE/.test(t) ? "fn-sub" : /COMANDANTE/.test(t) ? "fn-cmd" : /INSTRUTOR/.test(t) ? "fn-ins" : /SUB\W*CMD\W*1/.test(t) ? "fn-s1" : /SUB\W*CMD\W*2/.test(t) ? "fn-s2" : /1\W*CIA/.test(t) ? "fn-c1" : /2\W*CIA/.test(t) ? "fn-c2" : /OPERACIONAL/.test(t) ? "fn-op" : ""; };
+const classeFuncao = f => { const t = String(f).toUpperCase(); return /ESTAGI.RIO/.test(t) ? "fn-est" : /COORD\W*ADM/.test(t) ? "fn-cadm" : /COORD\W*OP/.test(t) ? "fn-cop" : /SUB\W*COMANDANTE/.test(t) ? "fn-sub" : /COMANDANTE/.test(t) ? "fn-cmd" : /INSTRUTOR/.test(t) ? "fn-ins" : /SUB\W*CMD\W*1/.test(t) ? "fn-s1" : /SUB\W*CMD\W*2/.test(t) ? "fn-s2" : /1\W*CIA/.test(t) ? "fn-c1" : /2\W*CIA/.test(t) ? "fn-c2" : /OPERACIONAL/.test(t) ? "fn-op" : ""; };
 // lista de opções (um valor antigo fora da lista continua selecionável, para não se perder ao editar)
 const selecaoOpc = (nome, vazio, opcoes, valor) => { const s = el("select",{name:nome,ariaLabel:vazio},
   [el("option",{value:"",textContent:vazio}), ...[...new Set([...opcoes, valor].filter(Boolean))].map(o => el("option",{value:o,textContent:o}))]); s.value = valor || ""; return s; };
@@ -1288,6 +1289,52 @@ function estatisticasEstagiario(p){
   return {ptrs, totalPTR:ptrs.length, totalAvaliacoes:notas.length, ultimaPTR:ult,
     diasAdmissao:diasEntre(p.admissao), diasSemPTR:ult ? diasEntre(ult) : null, mediaFinal};
 }
+function localizarMembroDoEstagiario(estagiarioId, p){
+  const todos = membros();
+  const vinculos = todos.filter(m => m.estagiarioId === estagiarioId);
+  if(vinculos.length > 1) return {ambiguo:true, motivo:"Há mais de um membro vinculado a este cadastro de estagiário."};
+  if(vinculos.length === 1) return {membro:vinculos[0]};
+  const idJogador = chaveIdentificador(p?.cpf);
+  const porId = idJogador ? todos.filter(m => chaveIdentificador(m.rg) === idJogador) : [];
+  if(porId.length > 1) return {ambiguo:true, motivo:"Há mais de um membro com este ID de jogador no quadro de membros. Corrija a duplicidade antes de cadastrar."};
+  if(porId.length === 1) return {membro:porId[0]};
+  return {membro:null};
+}
+function dadosDoMembroEstagiario(estagiarioId, p, membroExistente){
+  const funcoes = [...new Set([...funcoesDe(membroExistente), "Estagiário"])];
+  return {
+    ...(membroExistente ? Object.fromEntries(Object.entries(membroExistente).filter(([k]) => k !== "id")) : {}),
+    rg:String(p.cpf || "").trim(),
+    nome:p.nome,
+    patente:p.patente,
+    lote:p.pelotao || membroExistente?.lote || "",
+    funcao:funcoes,
+    status:p.status || "Ativo",
+    admissao:p.admissao || membroExistente?.admissao || "",
+    promocao:membroExistente?.promocao || "",
+    estagiarioId,
+    estagiarioNumero:p.numero || "",
+    estagiarioGerado:membroExistente ? !!membroExistente.estagiarioGerado : true
+  };
+}
+async function salvarEstagiarioComMembro(id, valor){
+  const localizado = localizarMembroDoEstagiario(id, valor);
+  if(localizado.ambiguo){ alert(localizado.motivo); return false; }
+  const membroAntes = localizado.membro || null;
+  const membroId = membroAntes?.id || novoId();
+  const dadosAntes = membroAntes ? Object.fromEntries(Object.entries(membroAntes).filter(([k]) => k !== "id")) : null;
+  const dadosNovos = dadosDoMembroEstagiario(id, valor, membroAntes);
+
+  // Cria/atualiza primeiro a entrada do quadro. Se o cadastro do estágio falhar,
+  // restaura o membro anterior para não deixar registros parcialmente vinculados.
+  if(!await salvar("membros/"+membroId, dadosNovos)) return false;
+  if(!await salvarEstagiarioUnico(id, valor)){
+    const restaurado = await salvar("membros/"+membroId, dadosAntes, {log:false});
+    if(!restaurado) alert("O cadastro de estagiário não foi concluído e o quadro de membros não pôde ser restaurado automaticamente. Confira o registro antes de tentar novamente.");
+    return false;
+  }
+  return true;
+}
 async function salvarEstagiarioUnico(id, valor){
   const antes = estagiarios().find(x => x.id === id) || null;
   if(DEMO) return salvar("estagiarios/"+id,valor);
@@ -1368,11 +1415,12 @@ function formularioEstagiario(p={}){
       criado:p.criado || Date.now(),atualizado:Date.now()
     };
     const id = p.id || novoId();
-    if(await salvarEstagiarioUnico(id,v)){
+    if(await salvarEstagiarioComMembro(id,v)){
       editEstagiarioId = null; perfilEstagiarioId = id; desenhar();
     }
   }},
     titulo(atual?"Editar estagiário":"Cadastrar estagiário"),
+    el("p",{className:"est-hint",textContent:"Ao cadastrar, o estagiário também será incluído automaticamente no Quadro de membros com a função Estagiário. O ID do jogador será utilizado para vincular os dois cadastros."}),
     el("div",{className:"est-form-grid"},
       rotulo("Número de inscrição *",el("input",{name:"numero",value:p.numero||"",required:true,maxLength:30,placeholder:"Número / matrícula"})),
       rotulo("Nome completo *",el("input",{name:"nome",value:p.nome||"",required:true,maxLength:80,placeholder:"Nome e sobrenome"})),
@@ -2226,6 +2274,12 @@ const telas = {
         // a data da promoção muda sozinha quando a patente muda
         const antes = (dados.membros || {})[editM];
         v.promocao = !antes ? "" : antes.patente !== v.patente ? hoje() : antes.promocao || "";
+        // Preserva o vínculo criado automaticamente pelo cadastro de estagiários.
+        if(antes?.estagiarioId){
+          v.estagiarioId = antes.estagiarioId;
+          v.estagiarioNumero = antes.estagiarioNumero || "";
+          v.estagiarioGerado = !!antes.estagiarioGerado;
+        }
         const id = editM || novoId(); editM = null;
         if(!await salvar("membros/"+id, v)) editM = id;
       }},
