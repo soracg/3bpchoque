@@ -686,6 +686,30 @@ button.perigo{color:#ff8080;border-color:#6a1e1e}
 .rso-meta-revisao{margin:12px 0}
 .rso-estatisticas table{min-width:650px}
 @media(max-width:700px){.rso-grid{grid-template-columns:1fr}.rso-card>summary .meta{width:100%;margin-left:0}}
+.rso-apreensoes{grid-column:1/-1;display:flex;flex-direction:column;gap:8px;min-width:0}
+.rso-apreensoes>strong{font:500 16px Oswald,sans-serif;color:var(--gold);letter-spacing:1px;text-transform:uppercase}
+.rso-apreensoes-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.rso-item-input{display:flex;flex-direction:column;gap:5px;min-width:0;border:1px solid var(--line);background:#100e09;padding:10px}
+.rso-item-input span{font-size:12px;color:var(--gold);font-weight:700;min-height:30px}
+.rso-item-input input{width:100%;min-width:0}
+.rso-itens-resumo{display:flex;flex-direction:column;gap:5px;margin-top:5px}
+.rso-itens-resumo .bau-linha{display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid var(--line);padding:5px 0}
+.rso-subabas{margin:8px 0 16px}
+.bau-resumo-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:8px;margin:10px 0 18px}
+.bau-total-item{border:1px solid var(--line);border-left:3px solid var(--gold);background:linear-gradient(145deg,#19150a,#0d0b08);padding:12px;min-width:0}
+.bau-total-item small{display:block;color:var(--dim);font-size:11px;text-transform:uppercase;min-height:30px}
+.bau-total-item strong{display:block;color:var(--gold);font:700 25px 'Share Tech Mono',monospace}
+.bau-movimentos{display:grid;grid-template-columns:1fr;gap:10px}
+.bau-movimento h3{font:500 17px Oswald,sans-serif;color:var(--gold)}
+.bau-mov-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px;justify-content:space-between}
+.bau-mov-head .meta{margin-left:auto}
+.bau-mov-meta{color:var(--dim);font-size:12px;margin:5px 0 10px}
+.bau-linhas{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:6px}
+.bau-linha{display:flex;justify-content:space-between;gap:8px;align-items:center;border:1px solid var(--line);background:#100e09;padding:8px 10px;min-width:0}
+.bau-linha span{overflow-wrap:anywhere}
+.bau-linha strong{color:var(--gold);white-space:nowrap}
+@media(max-width:900px){.rso-apreensoes-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.rso-apreensoes-grid{grid-template-columns:1fr 1fr}.rso-item-input{padding:8px}}
 </style>
 <script>try{document.documentElement.classList.add(sessionStorage.getItem("bpchoque_splash")?"sem-splash":"trava")}catch(e){document.documentElement.classList.add("trava")}</script>
 </head>
@@ -1296,6 +1320,19 @@ function telaEstagio(){
 // ---------- cadastro e controle individual dos estagiários ----------
 let estagiariosOnline = {}, erroEstagiarios = false;
 let rsoOnline = {}, erroRso = false, rsoDraft = null, rsoEnviado = false, buscaRso = "", filtroRso = "";
+let secaoControleRso = "relatorios", buscaBauIllicitos = "";
+const ITENS_APREENSAO_RSO = [
+  {chave:"c4", nome:"C4"},
+  {chave:"lockpick", nome:"Lockpick"},
+  {chave:"chaveMestra", nome:"Chave mestra"},
+  {chave:"dinheiroSujo", nome:"Dinheiro Sujo"},
+  {chave:"pistola", nome:"Pistola"},
+  {chave:"subMetralhadora", nome:"Sub metralhadora"},
+  {chave:"rifle", nome:"Rifle"},
+  {chave:"itensMobiliarios", nome:"Itens mobiliários (itens roubados de casas)"}
+];
+const itensDoRSO = r => ITENS_APREENSAO_RSO.map(item => ({...item, quantidade:Number(r?.itensApreendidos?.[item.chave] || 0)})).filter(item => Number.isFinite(item.quantidade) && item.quantidade > 0);
+const resumoTextoApreensoes = itens => itens.length ? itens.map(item => `${item.nome}: ${item.quantidade}`).join(" | ") : "Nenhuma";
 const estagiarios = () => lista(DEMO ? dados.estagiarios : estagiariosOnline).sort((a,b) => String(a.nome || "").localeCompare(String(b.nome || "")));
 const chaveIdentificador = v => String(v || "").trim().toLowerCase().replace(/\s+/g,"");
 const chaveUnica = v => String(v || "").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]/g,"");
@@ -1643,8 +1680,17 @@ function formularioRSO(){
     for(const [chave,nome] of POSICOES_RSO){
       if(!v[chave]) return alert(`Selecione o membro para o campo ${nome}.`);
     }
-    for(const chave of ["prefixo","inicio","final","apreensoes","prisoes"]){
-      if(!String(v[chave] || "").trim()) return alert("Preencha todos os campos obrigatórios. Quando não houver apreensões ou prisões, informe ‘Nenhuma’.");
+    for(const chave of ["prefixo","inicio","final","prisoes"]){
+      if(!String(v[chave] || "").trim()) return alert("Preencha o prefixo, os horários e as prisões. Quando não houver prisões, informe ‘Nenhuma’.");
+    }
+    const itensApreendidos = {};
+    for(const item of ITENS_APREENSAO_RSO){
+      const bruto = String(v["item_" + item.chave] || "").trim();
+      if(!bruto) continue;
+      const quantidade = Number(bruto);
+      if(!Number.isInteger(quantidade) || quantidade < 1 || quantidade > 999999)
+        return alert(`Informe uma quantidade inteira entre 1 e 999999 para ${item.nome}, ou deixe o campo em branco.`);
+      itensApreendidos[item.chave] = quantidade;
     }
     const inicio = Date.parse(v.inicio), final = Date.parse(v.final);
     if(!Number.isFinite(inicio) || !Number.isFinite(final) || final <= inicio)
@@ -1664,7 +1710,8 @@ function formularioRSO(){
       prefixo:String(v.prefixo).trim().slice(0,50),
       inicio:v.inicio,
       final:v.final,
-      apreensoes:String(v.apreensoes).trim().slice(0,2000),
+      apreensoes:resumoTextoApreensoes(ITENS_APREENSAO_RSO.filter(item => itensApreendidos[item.chave]).map(item => ({...item,quantidade:itensApreendidos[item.chave]}))).slice(0,2000),
+      ...(Object.keys(itensApreendidos).length ? {itensApreendidos} : {}),
       prisoes:String(v.prisoes).trim().slice(0,2000),
       statusRevisao:"Pendente",
       criado:Date.now()
@@ -1679,7 +1726,7 @@ function formularioRSO(){
     } else if(enviar) enviar.disabled = false;
   }},
     titulo("Preenchimento do RSO"),
-    el("p",{className:"est-hint",textContent:"Todos os campos devem ser preenchidos. Os participantes e suas patentes são carregados automaticamente do Quadro de membros. No campo 4º homem, selecione N/A quando a viatura iniciar com apenas três integrantes. Quando não houver apreensões ou prisões, informe ‘Nenhuma’."}),
+    el("p",{className:"est-hint",textContent:"Preencha os dados da equipe, da viatura e do patrulhamento. Os participantes e suas patentes são carregados automaticamente do Quadro de membros. No campo 4º homem, selecione N/A quando a viatura iniciar com apenas três integrantes. As quantidades das apreensões são opcionais; as prisões continuam sendo descritas em campo próprio."}),
     semMembros ? vazio("Não há membros cadastrados no Quadro de membros. O envio de RSO ficará disponível após o cadastro dos membros.") : null,
     el("div",{className:"rso-grid"},
       campoMembroRSO("Responsável pela viatura","responsavel",d),
@@ -1690,7 +1737,16 @@ function formularioRSO(){
       campoMembroRSO("Chefe de barca","chefeBarca",d),
       campoMembroRSO("3º homem","terceiroHomem",d),
       campoMembroRSO("4º homem","quartoHomem",d,true),
-      rotulo("Apreensões *",el("textarea",{name:"apreensoes",required:true,maxLength:2000,rows:3,value:d.apreensoes || "",placeholder:"Descreva as apreensões ou informe ‘Nenhuma’."})),
+      el("div",{className:"rso-apreensoes"},
+        el("strong",{textContent:"Apreensões — informe somente as quantidades coletadas"}),
+        el("p",{className:"est-hint",textContent:"Todos os itens são opcionais. Quando não houver apreensão de um item, deixe a quantidade em branco."}),
+        el("div",{className:"rso-apreensoes-grid"},ITENS_APREENSAO_RSO.map(item =>
+          el("label",{className:"rso-item-input"},
+            el("span",{textContent:item.nome}),
+            el("input",{name:"item_"+item.chave,type:"number",min:1,max:999999,step:1,inputMode:"numeric",placeholder:"Quantidade",value:d.itensApreendidos?.[item.chave] ?? ""})
+          )
+        ))
+      ),
       rotulo("Prisões *",el("textarea",{name:"prisoes",required:true,maxLength:2000,rows:3,value:d.prisoes || "",placeholder:"Descreva as prisões ou informe ‘Nenhuma’."}))
     ),
     el("div",{className:"acoes"},
@@ -1706,7 +1762,7 @@ function telaRSO(){
     rsoEnviado ? el("div",{className:"card rso-sucesso",role:"status"},el("strong",{textContent:"RSO enviado com sucesso."}),el("p",{textContent:"O relatório foi encaminhado ao Administrativo para revisão."})) : null,
     !rsoDraft ? botao("Enviar RSO",() => {
       rsoEnviado = false;
-      rsoDraft = {responsavel:"",prefixo:"",inicio:"",final:"",motorista:"",chefeBarca:"",terceiroHomem:"",quartoHomem:"",apreensoes:"",prisoes:""};
+      rsoDraft = {responsavel:"",prefixo:"",inicio:"",final:"",motorista:"",chefeBarca:"",terceiroHomem:"",quartoHomem:"",itensApreendidos:{},prisoes:""};
       desenhar();
     },"pri") : formularioRSO()
   ];
@@ -1730,8 +1786,61 @@ function estatisticasRSO(){
   }
   return [...mapa.values()].sort((a,b) => b.total-a.total || a.nome.localeCompare(b.nome));
 }
-function telaControleRSO(){
-  if(erroRso) return [titulo("Controle de RSO"),vazio("Não foi possível carregar os RSO. Confira as regras do Firebase e a permissão administrativa.")];
+function renderApreensoesRSO(r){
+  const itens = itensDoRSO(r);
+  if(!itens.length) return el("p",{className:"rso-texto",textContent:r.apreensoes || "Nenhuma"});
+  return el("div",{className:"rso-itens-resumo"},itens.map(item =>
+    el("div",{className:"bau-linha"},el("span",{textContent:item.nome}),el("strong",{textContent:String(item.quantidade)}))
+  ));
+}
+function telaBaudeIllicitos(){
+  if(erroRso) return [vazio("Não foi possível carregar os RSO. Confira as regras do Firebase e a permissão administrativa.")];
+  const registros = rsos().map(r => ({r,itens:itensDoRSO(r)}));
+  const movimentos = registros.filter(x => x.itens.length).sort((a,b) => (Date.parse(b.r.inicio || "") || Number(b.r.criado || 0)) - (Date.parse(a.r.inicio || "") || Number(a.r.criado || 0)));
+  const legado = registros.filter(x => !x.itens.length && String(x.r.apreensoes || "").trim() && String(x.r.apreensoes).trim().toLowerCase() !== "nenhuma").length;
+  const totais = Object.fromEntries(ITENS_APREENSAO_RSO.map(item => [item.chave,0]));
+  let totalGeral = 0;
+  for(const mov of movimentos) for(const item of mov.itens){
+    totais[item.chave] += item.quantidade;
+    totalGeral += item.quantidade;
+  }
+  const categoriasComRegistro = ITENS_APREENSAO_RSO.filter(item => totais[item.chave] > 0).length;
+  const kpi = (nome,valor) => el("div",{className:"kpi-est"},el("small",{textContent:nome}),el("strong",{textContent:String(valor)}));
+  const grade = el("div",{className:"bau-resumo-grid"},ITENS_APREENSAO_RSO.map(item =>
+    el("div",{className:"bau-total-item"},el("small",{textContent:item.nome}),el("strong",{textContent:String(totais[item.chave])}),el("span",{className:"meta",textContent:"unidade(s) registradas"}))
+  ));
+  const area = el("div",{className:"bau-movimentos"});
+  const filtrar = () => {
+    const termo = buscaBauIllicitos.trim().toLocaleLowerCase("pt-BR");
+    const listaFiltrada = movimentos.filter(({r,itens}) => {
+      const texto = [r.prefixo,r.responsavel?.nome,r.responsavel?.patente,...itens.map(i=>i.nome)].join(" ").toLocaleLowerCase("pt-BR");
+      return texto.includes(termo);
+    });
+    area.replaceChildren(...(listaFiltrada.length ? listaFiltrada.map(({r,itens}) =>
+      el("article",{className:"card bau-movimento"},
+        el("div",{className:"bau-mov-head"},
+          el("h3",{textContent:`${r.prefixo || "Sem prefixo"} · ${r.responsavel?.nome || "Responsável não identificado"}`}),
+          el("span",{className:"tag",textContent:r.statusRevisao || "Pendente"})
+        ),
+        el("p",{className:"bau-mov-meta",textContent:`Patrulha: ${dataHoraBR(r.inicio)} · Total desta viatura: ${itens.reduce((s,i)=>s+i.quantidade,0)} unidade(s)`}),
+        el("div",{className:"bau-linhas"},itens.map(item =>
+          el("div",{className:"bau-linha"},el("span",{textContent:item.nome}),el("strong",{textContent:`${item.quantidade} un.`}))
+        ))
+      )
+    ) : [vazio("Nenhum lançamento de apreensão corresponde à busca.")]));
+  };
+  const busca = el("input",{type:"search",placeholder:"Buscar por prefixo, responsável ou item",value:buscaBauIllicitos,oninput:e=>{buscaBauIllicitos=e.target.value;filtrar();}});
+  filtrar();
+  return [
+    el("div",{className:"kpis-est"},kpi("Total de ilícitos coletados",totalGeral),kpi("RSO com apreensões",movimentos.length),kpi("Categorias com registros",categoriasComRegistro),kpi("RSO antigos sem detalhamento",legado)),
+    el("p",{className:"est-hint",textContent:"O consolidado soma as quantidades informadas em todos os RSO cadastrados, sejam pendentes ou revisados. Cada lançamento abaixo mostra a quantidade por item e por viatura."}),
+    titulo("Total por item"),grade,
+    titulo("Lançamentos individuais por RSO"),el("div",{className:"filtros"},busca),area,
+    legado ? el("p",{className:"est-hint",textContent:`Atenção: ${legado} RSO antigo(s) possuem apreensões em texto livre. Eles continuam disponíveis nos relatórios, mas não entram no total por item porque não é possível identificar quantidades com segurança.`}) : null
+  ];
+}
+function conteudoControleRSO(){
+  if(erroRso) return [vazio("Não foi possível carregar os RSO. Confira as regras do Firebase e a permissão administrativa.")];
   const todos = rsos();
   const pendentes = todos.filter(r => (r.statusRevisao || "Pendente") !== "Revisado").length;
   const revisados = todos.length - pendentes;
@@ -1760,7 +1869,7 @@ function telaControleRSO(){
           el("span",{className:"meta",textContent:`${dataHoraBR(r.inicio)} até ${dataHoraBR(r.final)}`})),
         titulo("Equipe da viatura"),equipe,
         el("div",{className:"rso-grid rso-detalhes"},
-          el("div",{className:"rso-dado"},el("small",{textContent:"Apreensões"}),el("p",{className:"rso-texto",textContent:r.apreensoes || "—"})),
+          el("div",{className:"rso-dado"},el("small",{textContent:"Apreensões"}),renderApreensoesRSO(r)),
           el("div",{className:"rso-dado"},el("small",{textContent:"Prisões"}),el("p",{className:"rso-texto",textContent:r.prisoes || "—"}))),
         el("div",{className:"meta rso-meta-revisao",textContent:status === "Revisado" ? `Revisado por ${r.revisadoPor || "administrativo"} · ${r.revisadoEm ? new Date(r.revisadoEm).toLocaleString("pt-BR") : "data não informada"}` : `Enviado em ${r.criado ? new Date(r.criado).toLocaleString("pt-BR") : "data não informada"}`}),
         el("div",{className:"acoes"},
@@ -1790,13 +1899,20 @@ function telaControleRSO(){
     el("table",{},el("thead",{},el("tr",{},cab.map(x=>el("th",{textContent:x})))),
       el("tbody",{},linhas.length ? linhas : [el("tr",{},el("td",{colSpan:cab.length,textContent:"Ainda não há participantes registrados em RSO."}))])));
   tabelaStats.querySelectorAll("tbody tr").forEach(tr=>[...tr.children].forEach((td,i)=>td.dataset.label=cab[i]));
-  return [titulo("Controle de RSO"),
+  return [
     el("div",{className:"kpis-est"},kpi("Total de RSO",todos.length),kpi("Pendentes",pendentes),kpi("Revisados",revisados),kpi("Membros contabilizados",stats.length)),
     titulo("Relatórios enviados"),el("div",{className:"filtros"},busca,status),area,
     titulo("Participação por membro"),
     el("p",{className:"est-hint",textContent:"Cada pessoa é contabilizada uma vez por RSO, mesmo que apareça em mais de uma função no mesmo relatório. A última patrulha considera o horário de início."}),
     tabelaStats,
     el("div",{className:"meta",textContent:`Painel atualizado em ${new Date().toLocaleString("pt-BR")}`})];
+}
+function telaControleRSO(){
+  const botoes = el("div",{className:"secoes rso-subabas"},
+    botao("Relatórios e participação",() => { secaoControleRso="relatorios"; desenhar(); },secaoControleRso === "relatorios" ? "pri" : ""),
+    botao("Baú de ilícitos",() => { secaoControleRso="bau"; desenhar(); },secaoControleRso === "bau" ? "pri" : "")
+  );
+  return [titulo("Controle de RSO"),botoes,...(secaoControleRso === "bau" ? telaBaudeIllicitos() : conteudoControleRSO())];
 }
 
 // ---------- baixa (exonerados, transferidos e pedidos de baixa) ----------
