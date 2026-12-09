@@ -748,6 +748,9 @@ button.perigo{color:#ff8080;border-color:#6a1e1e}
 .bau-mes-registro p{font-size:12px;color:var(--dim);margin:2px 0 8px}
 .bau-mes-registro .bau-linhas{grid-template-columns:repeat(auto-fit,minmax(145px,1fr))}
 .bau-sem-dados{border:1px dashed var(--line);padding:14px;color:var(--dim);text-align:center;margin:10px 0}
+.bau-exportar-btn{white-space:normal;max-width:100%;line-height:1.25;padding:11px 16px}
+.bau-fechamento-titulo{margin:8px 0 4px}
+@media(max-width:700px){.bau-fechamento-titulo{align-items:stretch}.bau-exportar-btn{width:100%}}
 @media(max-width:850px){.bau-graficos-grid{grid-template-columns:1fr}}
 @media(max-width:520px){.bau-fechamento-controles{grid-template-columns:1fr 1fr}.bau-itens-mes{grid-template-columns:1fr}.bau-grafico-card{padding:10px}.bau-barra-linha{grid-template-columns:50px minmax(0,1fr) 28px}}
 
@@ -1909,6 +1912,146 @@ function graficoAnualIllicitos(meses){
     ))
   );
 }
+async function exportarFechamentoMensalPNG(meses, atual, mesNome, anoAtual, mesAtual){
+  const largura = 1800, altura = 1650, margem = 80;
+  const canvas = document.createElement("canvas");
+  canvas.width = largura; canvas.height = altura;
+  const ctx = canvas.getContext("2d");
+  if(!ctx) throw new Error("Não foi possível preparar a imagem.");
+  const cor = {fundo:"#090a09",cartao:"#12130f",cartao2:"#17170f",ouro:"#e8bd42",ouroClaro:"#f7d778",texto:"#f2efe6",suave:"#aaa596",linha:"#4b4022",verde:"#69b987",vermelho:"#d66b67",trilho:"#29271e"};
+  const numero = v => new Intl.NumberFormat("pt-BR").format(Number(v || 0));
+  const arredondar = (x,y,w,h,r=18) => { ctx.beginPath(); ctx.roundRect(x,y,w,h,r); };
+  const texto = (t,x,y,tamanho=22,estilo="500",corTexto=cor.texto,alinhamento="left",fonte="Arial, sans-serif",max=undefined) => {
+    ctx.save(); ctx.font=`${estilo} ${tamanho}px ${fonte}`; ctx.fillStyle=corTexto; ctx.textAlign=alinhamento; ctx.textBaseline="middle";
+    if(max) ctx.fillText(String(t),x,y,max); else ctx.fillText(String(t),x,y); ctx.restore();
+  };
+  const cartao = (x,y,w,h) => { arredondar(x,y,w,h,18); ctx.fillStyle=cor.cartao; ctx.fill(); ctx.strokeStyle=cor.linha; ctx.lineWidth=2; ctx.stroke(); };
+  const desenharLogo = async (id, rotulo, x, y, w, h) => {
+    const img = document.getElementById(id);
+    if(img && (!img.complete || !img.naturalWidth)){
+      await new Promise(resolve => {
+        let finalizado=false; const fim=()=>{if(!finalizado){finalizado=true;resolve();}};
+        img.addEventListener("load",fim,{once:true}); img.addEventListener("error",fim,{once:true});
+        setTimeout(fim,3500);
+      });
+    }
+    arredondar(x,y,w,h,14); ctx.fillStyle="#f5f1e6"; ctx.fill();
+    if(img && img.complete && img.naturalWidth){
+      const escala=Math.min((w-18)/img.naturalWidth,(h-18)/img.naturalHeight);
+      const dw=img.naturalWidth*escala, dh=img.naturalHeight*escala;
+      ctx.drawImage(img,x+(w-dw)/2,y+(h-dh)/2,dw,dh);
+    }else{
+      texto(rotulo,x+w/2,y+h/2,21,"700","#272317","center");
+    }
+  };
+  const barra = (x,y,w,valor,maximo,corBarra,alturaBarra=11) => {
+    arredondar(x,y,w,alturaBarra,6); ctx.fillStyle=cor.trilho; ctx.fill();
+    const proporcao=maximo>0 ? Math.max(0,Math.min(1,Number(valor||0)/maximo)) : 0;
+    if(proporcao>0){ arredondar(x,y,Math.max(2,w*proporcao),alturaBarra,6); ctx.fillStyle=corBarra; ctx.fill(); }
+  };
+
+  // Fundo e moldura do relatório.
+  ctx.fillStyle=cor.fundo; ctx.fillRect(0,0,largura,altura);
+  const grad=ctx.createRadialGradient(largura/2,0,80,largura/2,0,1250); grad.addColorStop(0,"#211b0c"); grad.addColorStop(1,"#090a09");
+  ctx.fillStyle=grad; ctx.fillRect(0,0,largura,altura);
+  ctx.strokeStyle="#302817"; ctx.lineWidth=1;
+  for(let x=0;x<largura;x+=40){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,altura);ctx.stroke();}
+  for(let y=0;y<altura;y+=40){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(largura,y);ctx.stroke();}
+  ctx.fillStyle=cor.ouro; ctx.fillRect(0,0,largura,8); ctx.fillRect(0,altura-8,largura,8);
+
+  // Cabeçalho institucional do ambiente de roleplay.
+  await Promise.all([
+    desenharLogo("brasao","HUMAITÁ",margem,42,154,144),
+    desenharLogo("pmesp","PMESP",largura-margem-154,42,154,144)
+  ]);
+  texto("3º BPCHOQUE HUMAITÁ",largura/2,78,48,"800",cor.ouroClaro,"center","Arial, sans-serif");
+  texto("RELATÓRIO OPERACIONAL · CONTROLE DE RSO",largura/2,132,24,"600",cor.suave,"center");
+  texto("PLATAFORMA DE ROLEPLAY",largura/2,166,17,"600",cor.suave,"center");
+  ctx.fillStyle=cor.ouro; ctx.fillRect(margem,218,largura-margem*2,2);
+  texto("FECHAMENTO MENSAL",largura/2,267,34,"800",cor.texto,"center");
+  texto(`${mesNome.toLocaleUpperCase("pt-BR")} DE ${anoAtual}`,largura/2,309,25,"700",cor.ouroClaro,"center");
+
+  // Indicadores principais do mês selecionado.
+  const kpis=[
+    ["RSO ENVIADOS",atual.totalRSO,"Relatórios registrados"],
+    ["PATRULHAS",atual.patrulhas,"Prefixo + início únicos"],
+    ["ILÍCITOS COLETADOS",atual.totalIllicitos,"Unidades quantificadas"],
+    ["RSO COM APREENSÕES",atual.rsosComApreensao,"Com ao menos um item" ]
+  ];
+  const gap=18, larguraKpi=(largura-margem*2-gap*3)/4, yKpi=352, hKpi=142;
+  kpis.forEach((k,i)=>{
+    const x=margem+i*(larguraKpi+gap); cartao(x,yKpi,larguraKpi,hKpi);
+    texto(k[0],x+24,yKpi+33,17,"700",cor.suave);
+    texto(numero(k[1]),x+24,yKpi+82,43,"800",cor.ouroClaro);
+    texto(k[2],x+24,yKpi+119,15,"500",cor.suave);
+  });
+
+  // Gráficos de evolução anual.
+  const yGraficos=530, hGraficos=454, gapGraf=22, wGraf=(largura-margem*2-gapGraf)/2;
+  const xAtividade=margem, xIllicitos=margem+wGraf+gapGraf;
+  cartao(xAtividade,yGraficos,wGraf,hGraficos); cartao(xIllicitos,yGraficos,wGraf,hGraficos);
+  texto("RSO E PATRULHAS POR MÊS",xAtividade+25,yGraficos+36,21,"700",cor.ouroClaro);
+  ctx.fillStyle=cor.ouro; ctx.fillRect(xAtividade+28,yGraficos+65,12,12); texto("RSO",xAtividade+48,yGraficos+71,14,"600",cor.suave);
+  ctx.fillStyle=cor.verde; ctx.fillRect(xAtividade+112,yGraficos+65,12,12); texto("Patrulhas",xAtividade+132,yGraficos+71,14,"600",cor.suave);
+  const maxAtividade=Math.max(1,...meses.flatMap(m=>[m.resumo.totalRSO,m.resumo.patrulhas]));
+  const inicioAtividade=yGraficos+103, passoAtividade=27, larguraBarraAtividade=wGraf-165;
+  meses.forEach((m,i)=>{
+    const y=inicioAtividade+i*passoAtividade;
+    texto(m.sigla.toUpperCase(),xAtividade+27,y+8,14,"700",cor.suave);
+    barra(xAtividade+82,y+2,larguraBarraAtividade,m.resumo.totalRSO,maxAtividade,cor.ouro,8);
+    texto(numero(m.resumo.totalRSO),xAtividade+wGraf-28,y+6,13,"700",cor.texto,"right");
+    barra(xAtividade+82,y+14,larguraBarraAtividade,m.resumo.patrulhas,maxAtividade,cor.verde,8);
+    texto(numero(m.resumo.patrulhas),xAtividade+wGraf-28,y+18,13,"700",cor.texto,"right");
+  });
+
+  texto("ILÍCITOS RECOLHIDOS POR MÊS",xIllicitos+25,yGraficos+36,21,"700",cor.ouroClaro);
+  texto("Unidades registradas em cada mês",xIllicitos+25,yGraficos+70,14,"500",cor.suave);
+  const maxIllicitos=Math.max(1,...meses.map(m=>m.resumo.totalIllicitos));
+  const inicioIllicitos=yGraficos+105, passoIllicitos=27, larguraBarraIllicitos=wGraf-155;
+  meses.forEach((m,i)=>{
+    const y=inicioIllicitos+i*passoIllicitos;
+    texto(m.sigla.toUpperCase(),xIllicitos+27,y+7,14,"700",cor.suave);
+    barra(xIllicitos+82,y+2,larguraBarraIllicitos,m.resumo.totalIllicitos,maxIllicitos,cor.vermelho,12);
+    texto(numero(m.resumo.totalIllicitos),xIllicitos+wGraf-28,y+8,13,"700",cor.texto,"right");
+  });
+
+  // Total por categoria no mês em destaque.
+  const yItens=1018, hItens=410;
+  cartao(margem,yItens,largura-margem*2,hItens);
+  texto("ILÍCITOS TOTALIZADOS NO MÊS",margem+28,yItens+38,22,"700",cor.ouroClaro);
+  texto("Quantidade registrada por categoria",margem+28,yItens+70,15,"500",cor.suave);
+  const maxItem=Math.max(1,...ITENS_APREENSAO_RSO.map(item=>Number(atual.totais[item.chave]||0)));
+  const colunaW=(largura-margem*2-70)/2;
+  ITENS_APREENSAO_RSO.forEach((item,i)=>{
+    const coluna=i<4?0:1, linha=i%4, x=margem+24+coluna*(colunaW+22), y=yItens+115+linha*70;
+    const valor=Number(atual.totais[item.chave]||0);
+    texto(item.nome,x,y+5,17,"600",cor.texto,"left","Arial, sans-serif",colunaW-100);
+    texto(numero(valor),x+colunaW-34,y+5,20,"800",cor.ouroClaro,"right");
+    barra(x,y+30,colunaW-34,valor,maxItem,cor.ouro,10);
+  });
+
+  if(Number(atual.legados||0)>0){
+    texto(`OBSERVAÇÃO: ${atual.legados} RSO deste mês possuem apreensões antigas em texto livre e não entram na soma por categoria.`,margem+4,1470,15,"600",cor.ouroClaro,"left","Arial, sans-serif",largura-margem*2-8);
+  }else{
+    texto("Os totais por categoria consideram as quantidades estruturadas informadas nos RSO.",margem+4,1470,15,"500",cor.suave);
+  }
+  ctx.fillStyle=cor.linha; ctx.fillRect(margem,1522,largura-margem*2,1);
+  texto("RELATÓRIO GERADO PELO SISTEMA ADMINISTRATIVO · 3º BPCHOQUE HUMAITÁ",largura/2,1560,15,"700",cor.suave,"center");
+  texto(`Emitido em ${new Date().toLocaleString("pt-BR")} · Documento de roleplay, sem vínculo institucional com a PMESP.`,largura/2,1592,13,"500",cor.suave,"center");
+
+  const link=document.createElement("a");
+  link.download=`Fechamento_Mensal_3BPChoque_${anoAtual}-${String(mesAtual).padStart(2,"0")}.png`;
+  if(typeof canvas.toBlob === "function"){
+    const blob=await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(new Error("O navegador não conseguiu gerar o PNG.")),"image/png"));
+    const url=URL.createObjectURL(blob); link.href=url;
+    document.body.appendChild(link); link.click(); link.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),2000);
+  }else{
+    link.href=canvas.toDataURL("image/png");
+    document.body.appendChild(link); link.click(); link.remove();
+  }
+}
+
 function fechamentoMensalBau(registros){
   const anosDisponiveis = [...new Set([new Date().getFullYear(),...registros.map(chaveMesRSO).filter(Boolean).map(chave => Number(chave.slice(0,4)))])].sort((a,b)=>b-a);
   if(!anosDisponiveis.includes(Number(anoFechamentoBau))) anoFechamentoBau = String(anosDisponiveis[0]);
@@ -1961,7 +2104,20 @@ function fechamentoMensalBau(registros){
       el("label",{},"Mês",mesSelect),
       el("label",{},"Ano",anoSelect)
     ),
-    el("div",{className:"bau-fechamento-titulo"},el("h3",{textContent:`Relatório de ${mesNome} de ${anoAtual}`})),
+    el("div",{className:"bau-fechamento-titulo"},
+      el("h3",{textContent:`Relatório de ${mesNome} de ${anoAtual}`}),
+      (() => {
+        const botaoExportar=botao("Baixar imagem de fechamento mensal",async()=>{
+          const textoOriginal=botaoExportar.textContent;
+          botaoExportar.disabled=true; botaoExportar.textContent="Gerando PNG...";
+          try{ await exportarFechamentoMensalPNG(mesesAno,atual,mesNome,anoAtual,mesAtual); }
+          catch(erro){ console.error("Falha ao exportar fechamento mensal:",erro); alert("Não foi possível gerar a imagem do fechamento mensal. Tente novamente."); }
+          finally{ botaoExportar.disabled=false; botaoExportar.textContent=textoOriginal; }
+        },"pri");
+        botaoExportar.classList.add("bau-exportar-btn");
+        return botaoExportar;
+      })()
+    ),
     el("div",{className:"kpis-est"},
       kpi("RSO enviados",atual.totalRSO),
       kpi("Patrulhas",atual.patrulhas,"Viatura + horário inicial únicos"),
