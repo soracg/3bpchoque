@@ -710,6 +710,47 @@ button.perigo{color:#ff8080;border-color:#6a1e1e}
 .bau-linha strong{color:var(--gold);white-space:nowrap}
 @media(max-width:900px){.rso-apreensoes-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){.rso-apreensoes-grid{grid-template-columns:1fr 1fr}.rso-item-input{padding:8px}}
+
+/* fechamento mensal do Baú de ilícitos */
+.bau-fechamento{margin:12px 0 24px}
+.bau-fechamento-controles{display:grid;grid-template-columns:repeat(2,minmax(160px,240px));gap:10px;margin:10px 0 14px}
+.bau-fechamento-controles label{display:flex;flex-direction:column;gap:5px;color:var(--gold);font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.05em}
+.bau-fechamento-controles select{width:100%;min-width:0}
+.bau-fechamento-titulo{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+.bau-fechamento-titulo h3{font:600 18px Oswald,sans-serif;color:var(--gold);text-transform:uppercase;letter-spacing:1px}
+.bau-graficos-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0 16px}
+.bau-grafico-card{border:1px solid var(--line);background:linear-gradient(155deg,#15130d,#0b0a08);padding:14px;min-width:0}
+.bau-grafico-card h3{font:500 16px Oswald,sans-serif;color:var(--gold);margin:0 0 10px;text-transform:uppercase;letter-spacing:1px}
+.bau-grafico-legenda{display:flex;flex-wrap:wrap;gap:12px;margin:0 0 10px;color:var(--dim);font-size:11px}
+.bau-legenda-item{display:flex;align-items:center;gap:5px}
+.bau-legenda-cor{width:9px;height:9px;border-radius:2px;display:inline-block}
+.bau-legenda-cor.rso{background:#f7c948}.bau-legenda-cor.patrulha{background:#6bbf8a}.bau-legenda-cor.ilicito{background:#d95d59}
+.bau-grafico-lista{display:flex;flex-direction:column;gap:9px}
+.bau-mes-grafico{display:grid;grid-template-columns:34px minmax(0,1fr);gap:8px;align-items:start}
+.bau-mes-grafico>strong{font:600 11px 'Share Tech Mono',monospace;color:var(--dim);padding-top:2px}
+.bau-mes-barras{display:flex;flex-direction:column;gap:5px;min-width:0}
+.bau-barra-linha{display:grid;grid-template-columns:58px minmax(0,1fr) 34px;gap:6px;align-items:center;font-size:10px}
+.bau-barra-label{color:var(--dim);white-space:nowrap}
+.bau-barra-trilho{height:9px;background:#242117;border:1px solid #3b3218;overflow:hidden;border-radius:2px;min-width:0}
+.bau-barra-preenchimento{height:100%;min-width:0;border-radius:1px;transition:width .2s ease}
+.bau-barra-preenchimento.rso{background:linear-gradient(90deg,#a98116,#f7c948)}
+.bau-barra-preenchimento.patrulha{background:linear-gradient(90deg,#337a52,#6bbf8a)}
+.bau-barra-preenchimento.ilicito{background:linear-gradient(90deg,#8b3331,#d95d59)}
+.bau-barra-valor{text-align:right;color:var(--text);font:600 11px 'Share Tech Mono',monospace}
+.bau-itens-mes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:10px 0 16px}
+.bau-item-mes{border:1px solid var(--line);background:#100e09;padding:9px;min-width:0}
+.bau-item-mes>div:first-child{display:flex;justify-content:space-between;gap:8px;align-items:flex-start;margin-bottom:6px;font-size:12px}
+.bau-item-mes strong{color:var(--gold);font:700 15px 'Share Tech Mono',monospace;white-space:nowrap}
+.bau-item-mes span{overflow-wrap:anywhere;color:var(--dim)}
+.bau-mes-registros{display:grid;grid-template-columns:1fr;gap:8px;margin:8px 0 16px}
+.bau-mes-registro{border:1px solid var(--line);background:linear-gradient(150deg,#15130d,#0b0a08);padding:12px;min-width:0}
+.bau-mes-registro h4{font:500 15px Oswald,sans-serif;color:var(--gold);margin-bottom:4px}
+.bau-mes-registro p{font-size:12px;color:var(--dim);margin:2px 0 8px}
+.bau-mes-registro .bau-linhas{grid-template-columns:repeat(auto-fit,minmax(145px,1fr))}
+.bau-sem-dados{border:1px dashed var(--line);padding:14px;color:var(--dim);text-align:center;margin:10px 0}
+@media(max-width:850px){.bau-graficos-grid{grid-template-columns:1fr}}
+@media(max-width:520px){.bau-fechamento-controles{grid-template-columns:1fr 1fr}.bau-itens-mes{grid-template-columns:1fr}.bau-grafico-card{padding:10px}.bau-barra-linha{grid-template-columns:50px minmax(0,1fr) 28px}}
+
 </style>
 <script>try{document.documentElement.classList.add(sessionStorage.getItem("bpchoque_splash")?"sem-splash":"trava")}catch(e){document.documentElement.classList.add("trava")}</script>
 </head>
@@ -1321,6 +1362,7 @@ function telaEstagio(){
 let estagiariosOnline = {}, erroEstagiarios = false;
 let rsoOnline = {}, erroRso = false, rsoDraft = null, rsoEnviado = false, buscaRso = "", filtroRso = "";
 let secaoControleRso = "relatorios", buscaBauIllicitos = "";
+let mesFechamentoBau = String(new Date().getMonth()+1).padStart(2,"0"), anoFechamentoBau = String(new Date().getFullYear());
 const ITENS_APREENSAO_RSO = [
   {chave:"c4", nome:"C4"},
   {chave:"lockpick", nome:"Lockpick"},
@@ -1793,6 +1835,146 @@ function renderApreensoesRSO(r){
     el("div",{className:"bau-linha"},el("span",{textContent:item.nome}),el("strong",{textContent:String(item.quantidade)}))
   ));
 }
+const MESES_FECHAMENTO_BAU = [
+  "Janeiro","Fevereiro","Março","Abril","Maio","Junho",
+  "Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"
+];
+function chaveMesRSO(r){
+  const inicio = String(r?.inicio || "");
+  const match = inicio.match(/^(\d{4})-(\d{2})/);
+  if(match) return `${match[1]}-${match[2]}`;
+  const criado = Number(r?.criado || 0);
+  if(criado > 0){
+    const d = new Date(criado);
+    return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}`;
+  }
+  return "";
+}
+function chavePatrulhaRSO(r){
+  const prefixo = String(r?.prefixo || "Sem prefixo").trim().toLocaleUpperCase("pt-BR");
+  const inicio = String(r?.inicio || "").slice(0,16);
+  // Uma patrulha é identificada pela combinação única de viatura e horário inicial.
+  // Assim, um reenvio duplicado do mesmo RSO não infla o total de patrulhas.
+  return `${prefixo}|${inicio || String(r?.id || r?.criado || "sem-horario")}`;
+}
+function resumoMensalRSO(registros, chaveMes){
+  const doMes = registros.filter(r => chaveMesRSO(r) === chaveMes);
+  const patrulhas = new Set(doMes.map(chavePatrulhaRSO)).size;
+  const totais = Object.fromEntries(ITENS_APREENSAO_RSO.map(item => [item.chave,0]));
+  let totalIllicitos = 0, rsosComApreensao = 0, legados = 0;
+  for(const r of doMes){
+    const itens = itensDoRSO(r);
+    if(itens.length) rsosComApreensao++;
+    else if(String(r.apreensoes || "").trim() && String(r.apreensoes).trim().toLowerCase() !== "nenhuma") legados++;
+    for(const item of itens){ totais[item.chave] += item.quantidade; totalIllicitos += item.quantidade; }
+  }
+  return {registros:doMes, totalRSO:doMes.length, patrulhas, totais, totalIllicitos, rsosComApreensao, legados};
+}
+function barraFechamento(label, valor, maximo, classe){
+  const preenchimento = el("div",{className:`bau-barra-preenchimento ${classe}`});
+  preenchimento.style.width = `${valor > 0 ? Math.max(1,(valor / Math.max(1,maximo))*100) : 0}%`;
+  const trilho = el("div",{className:"bau-barra-trilho"},preenchimento);
+  return el("div",{className:"bau-barra-linha"},
+    el("span",{className:"bau-barra-label",textContent:label}),
+    trilho,
+    el("strong",{className:"bau-barra-valor",textContent:String(valor)})
+  );
+}
+function graficoAnualAtividade(meses){
+  const maximo = Math.max(1,...meses.flatMap(m => [m.resumo.totalRSO,m.resumo.patrulhas]));
+  const listaMeses = el("div",{className:"bau-grafico-lista"},meses.map(m =>
+    el("div",{className:"bau-mes-grafico"},
+      el("strong",{textContent:m.sigla}),
+      el("div",{className:"bau-mes-barras"},
+        barraFechamento("RSO",m.resumo.totalRSO,maximo,"rso"),
+        barraFechamento("Patrulhas",m.resumo.patrulhas,maximo,"patrulha")
+      )
+    )
+  ));
+  return el("section",{className:"bau-grafico-card"},
+    el("h3",{textContent:"RSO e patrulhas por mês"}),
+    el("div",{className:"bau-grafico-legenda"},
+      el("span",{className:"bau-legenda-item"},el("i",{className:"bau-legenda-cor rso"}),"RSO enviados"),
+      el("span",{className:"bau-legenda-item"},el("i",{className:"bau-legenda-cor patrulha"}),"Patrulhas únicas")
+    ),listaMeses
+  );
+}
+function graficoAnualIllicitos(meses){
+  const maximo = Math.max(1,...meses.map(m => m.resumo.totalIllicitos));
+  return el("section",{className:"bau-grafico-card"},
+    el("h3",{textContent:"Ilícitos recolhidos por mês"}),
+    el("div",{className:"bau-grafico-legenda"},el("span",{className:"bau-legenda-item"},el("i",{className:"bau-legenda-cor ilicito"}),"Unidades registradas")),
+    el("div",{className:"bau-grafico-lista"},meses.map(m =>
+      el("div",{className:"bau-mes-grafico"},el("strong",{textContent:m.sigla}),el("div",{className:"bau-mes-barras"},barraFechamento("Ilícitos",m.resumo.totalIllicitos,maximo,"ilicito")))
+    ))
+  );
+}
+function fechamentoMensalBau(registros){
+  const anosDisponiveis = [...new Set([new Date().getFullYear(),...registros.map(chaveMesRSO).filter(Boolean).map(chave => Number(chave.slice(0,4)))])].sort((a,b)=>b-a);
+  if(!anosDisponiveis.includes(Number(anoFechamentoBau))) anoFechamentoBau = String(anosDisponiveis[0]);
+  const anoAtual = Number(anoFechamentoBau);
+  const mesesAno = MESES_FECHAMENTO_BAU.map((nome,i) => {
+    const chave = `${anoAtual}-${String(i+1).padStart(2,"0")}`;
+    return {nome,sigla:nome.slice(0,3),chave,resumo:resumoMensalRSO(registros,chave)};
+  });
+  const mesAtual = String(mesFechamentoBau).padStart(2,"0");
+  const chaveAtual = `${anoAtual}-${mesAtual}`;
+  const atual = resumoMensalRSO(registros,chaveAtual);
+  const mesNome = MESES_FECHAMENTO_BAU[Number(mesAtual)-1] || "Mês";
+  const kpi = (nome,valor,descricao="") => el("div",{className:"kpi-est"},el("small",{textContent:nome}),el("strong",{textContent:String(valor)}),descricao ? el("span",{className:"meta",textContent:descricao}) : null);
+
+  const mesSelect = el("select",{ariaLabel:"Mês do fechamento"},MESES_FECHAMENTO_BAU.map((m,i)=>el("option",{value:String(i+1).padStart(2,"0"),textContent:m})));
+  mesSelect.value = mesAtual;
+  mesSelect.onchange = e => { mesFechamentoBau=e.target.value; desenhar(); };
+  const anoSelect = el("select",{ariaLabel:"Ano do fechamento"},anosDisponiveis.map(a=>el("option",{value:String(a),textContent:String(a)})));
+  anoSelect.value = String(anoAtual);
+  anoSelect.onchange = e => { anoFechamentoBau=e.target.value; desenhar(); };
+
+  const itensMes = el("div",{className:"bau-itens-mes"},ITENS_APREENSAO_RSO.map(item => {
+    const valor = atual.totais[item.chave] || 0;
+    const maximo = Math.max(1,...ITENS_APREENSAO_RSO.map(i=>atual.totais[i.chave] || 0));
+    const trilho = el("div",{className:"bau-barra-trilho"});
+    const preenchimento = el("div",{className:"bau-barra-preenchimento ilicito"});
+    preenchimento.style.width = `${valor > 0 ? Math.max(1,valor/maximo*100) : 0}%`;
+    trilho.append(preenchimento);
+    return el("div",{className:"bau-item-mes"},
+      el("div",{},el("span",{textContent:item.nome}),el("strong",{textContent:String(valor)})),
+      trilho
+    );
+  }));
+
+  const lancamentos = atual.registros.slice().sort((a,b)=>String(a.inicio||"").localeCompare(String(b.inicio||""))).reverse();
+  const listaMes = lancamentos.length ? el("div",{className:"bau-mes-registros"},lancamentos.map(r=>{
+    const itens = itensDoRSO(r);
+    const total = itens.reduce((s,i)=>s+i.quantidade,0);
+    return el("article",{className:"bau-mes-registro"},
+      el("h4",{textContent:`${r.prefixo || "Sem prefixo"} · ${r.responsavel?.nome || "Responsável não identificado"}`}),
+      el("p",{textContent:`Início: ${dataHoraBR(r.inicio)} · Total de ilícitos: ${total} · Status: ${r.statusRevisao || "Pendente"}`}),
+      itens.length ? el("div",{className:"bau-linhas"},itens.map(i=>el("div",{className:"bau-linha"},el("span",{textContent:i.nome}),el("strong",{textContent:`${i.quantidade} un.`})))) : el("p",{textContent:r.apreensoes && r.apreensoes !== "Nenhuma" ? `Apreensões em formato antigo: ${r.apreensoes}` : "Nenhum ilícito informado neste RSO."})
+    );
+  })) : el("div",{className:"bau-sem-dados",textContent:"Não há RSO registrados para o mês selecionado."});
+
+  return el("section",{className:"bau-fechamento"},
+    titulo("Fechamento mensal"),
+    el("p",{className:"est-hint",textContent:"Selecione o mês e o ano para consultar o fechamento operacional. Os gráficos anuais mostram a evolução mês a mês, enquanto os indicadores e a relação de apreensões abaixo representam o mês selecionado."}),
+    el("div",{className:"bau-fechamento-controles"},
+      el("label",{},"Mês",mesSelect),
+      el("label",{},"Ano",anoSelect)
+    ),
+    el("div",{className:"bau-fechamento-titulo"},el("h3",{textContent:`Relatório de ${mesNome} de ${anoAtual}`})),
+    el("div",{className:"kpis-est"},
+      kpi("RSO enviados",atual.totalRSO),
+      kpi("Patrulhas",atual.patrulhas,"Viatura + horário inicial únicos"),
+      kpi("Ilícitos coletados",atual.totalIllicitos,"Unidades com quantidade informada"),
+      kpi("RSO com apreensões",atual.rsosComApreensao)
+    ),
+    el("div",{className:"bau-graficos-grid"},graficoAnualAtividade(mesesAno),graficoAnualIllicitos(mesesAno)),
+    titulo("Ilícitos totalizados no mês"),itensMes,
+    atual.legados ? el("p",{className:"est-hint",textContent:`Atenção: ${atual.legados} RSO deste mês possuem apreensões registradas em texto livre. Eles aparecem na relação e contam como RSO, mas não entram na soma de ilícitos por item porque não há quantidades estruturadas.`}) : null,
+    titulo("RSO registrados no mês"),listaMes
+  );
+}
+
 function telaBaudeIllicitos(){
   if(erroRso) return [vazio("Não foi possível carregar os RSO. Confira as regras do Firebase e a permissão administrativa.")];
   const registros = rsos().map(r => ({r,itens:itensDoRSO(r)}));
@@ -1832,6 +2014,8 @@ function telaBaudeIllicitos(){
   const busca = el("input",{type:"search",placeholder:"Buscar por prefixo, responsável ou item",value:buscaBauIllicitos,oninput:e=>{buscaBauIllicitos=e.target.value;filtrar();}});
   filtrar();
   return [
+    fechamentoMensalBau(registros.map(x => x.r)),
+    titulo("Consolidado geral do Baú"),
     el("div",{className:"kpis-est"},kpi("Total de ilícitos coletados",totalGeral),kpi("RSO com apreensões",movimentos.length),kpi("Categorias com registros",categoriasComRegistro),kpi("RSO antigos sem detalhamento",legado)),
     el("p",{className:"est-hint",textContent:"O consolidado soma as quantidades informadas em todos os RSO cadastrados, sejam pendentes ou revisados. Cada lançamento abaixo mostra a quantidade por item e por viatura."}),
     titulo("Total por item"),grade,
