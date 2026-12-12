@@ -754,6 +754,28 @@ button.perigo{color:#ff8080;border-color:#6a1e1e}
 @media(max-width:850px){.bau-graficos-grid{grid-template-columns:1fr}}
 @media(max-width:520px){.bau-fechamento-controles{grid-template-columns:1fr 1fr}.bau-itens-mes{grid-template-columns:1fr}.bau-grafico-card{padding:10px}.bau-barra-linha{grid-template-columns:50px minmax(0,1fr) 28px}}
 
+
+/* navegação administrativa agrupada */
+.admin-nav{margin:0 0 16px;padding:12px;border:1px solid var(--line);background:linear-gradient(160deg,#15130d,#0b0a08)}
+.admin-nav-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
+.admin-nav-head strong{display:block;color:var(--gold);font:500 16px Oswald,sans-serif;letter-spacing:2px;text-transform:uppercase}
+.admin-nav-head p{margin-top:2px;color:var(--dim);font-size:12px}
+.admin-nav-groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px;align-items:start}
+.admin-nav-group{min-width:0;align-self:start;border:1px solid var(--line);background:rgba(0,0,0,.18);padding:7px 9px}
+.admin-nav-group[open]{border-color:var(--gold);background:rgba(252,196,12,.035)}
+.admin-nav-group summary{padding:5px 2px;font:500 13px Oswald,sans-serif;letter-spacing:1.5px}
+.admin-nav-links{display:grid;grid-template-columns:1fr;gap:6px;padding-top:8px}
+.admin-nav-links button{width:100%;min-height:36px;padding:7px 9px;text-align:left;white-space:normal;font-size:12px;letter-spacing:1px;line-height:1.25}
+.admin-painel-intro{margin-bottom:14px;color:var(--dim)}
+.admin-painel-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.admin-painel-card{border:1px solid var(--line);background:linear-gradient(160deg,#15130d,#0b0a08);padding:14px;min-width:0}
+.admin-painel-card h3{font:500 17px Oswald,sans-serif;letter-spacing:1.5px;color:var(--gold);text-transform:uppercase;margin-bottom:4px}
+.admin-painel-card p{font-size:13px;color:var(--dim);margin-bottom:10px}
+.admin-painel-links{display:grid;grid-template-columns:1fr;gap:6px}
+.admin-painel-links button{width:100%;text-align:left;white-space:normal;line-height:1.2}
+@media(max-width:650px){.admin-nav-groups,.admin-painel-grid{grid-template-columns:1fr 1fr}.admin-nav-head{align-items:flex-start;flex-direction:column}.admin-nav-head>button{width:100%}}
+@media(max-width:420px){.admin-nav-groups,.admin-painel-grid{grid-template-columns:1fr}}
+
 </style>
 <script>try{document.documentElement.classList.add(sessionStorage.getItem("bpchoque_splash")?"sem-splash":"trava")}catch(e){document.documentElement.classList.add("trava")}</script>
 </head>
@@ -898,7 +920,7 @@ const icones = (m, g) => { const v = itensDe(m,g); return v.length ? el("div",{c
 const STATUS = ["Ativo","Inativo","Afastado"];
 const CFG = window.FIREBASE_CONFIG || {};
 const DEMO = !CFG.apiKey || !CFG.databaseURL;
-let rascunho = null, destino = null, secao = "Membros", buscaAdm = "";
+let rascunho = null, destino = null, secao = "Painel", buscaAdm = "";
 let editEstagiarioId = null, perfilEstagiarioId = null, relatorioEstagiarioId = null, buscaEstagiario = "", buscaRelatorio = "";
 let dados = structuredClone(PADRAO), aba = "avisos", admin = false, usuario = null, editM = null, editA = null, busca = "", filtro = "";
 let membroAprovado = false, acessoMembro = null, solicitacaoMembro = null;
@@ -3081,14 +3103,76 @@ function telaSolicitacoesCadastro(){
   ];
 }
 
+
+const GRUPOS_ADMIN = [
+  {nome:"Efetivo",descricao:"Cadastro, consulta e movimentação dos integrantes da unidade.",itens:[
+    {nome:"Quadro de membros",rota:"admin",secao:"Membros"},
+    {nome:"Baixas",rota:"baixa"}
+  ]},
+  {nome:"Estágio",descricao:"Acompanhamento dos estagiários e registros de avaliação/PTR.",itens:[
+    {nome:"Estagiários",rota:"estagiarios"},
+    {nome:"Registrar avaliação / PTR",rota:"estagio"},
+    {nome:"Controle de Estágio",rota:"controleEstagio"}
+  ]},
+  {nome:"Operações",descricao:"Revisão de relatórios e acompanhamento das apreensões.",itens:[
+    {nome:"Controle de RSO",rota:"controleRso"}
+  ]},
+  {nome:"Comunicação e acessos",descricao:"Publicações do site e conferência das contas dos membros.",itens:[
+    {nome:"Avisos",rota:"admin",secao:"Avisos"},
+    {nome:"Solicitações de Cadastro",rota:"admin",secao:"Solicitações de Cadastro"}
+  ]},
+  {nome:"Configurações",descricao:"Patentes, regulamento, rodapé e auditoria do sistema.",itens:[
+    {nome:"Patentes",rota:"admin",secao:"Patentes"},
+    {nome:"Editar Regulamento",rota:"admin",secao:"Regulamento"},
+    {nome:"Rodapé",rota:"admin",secao:"Rodapé"},
+    {nome:"Logs",rota:"admin",secao:"Logs"}
+  ]}
+];
+function abrirAtalhoAdmin(item){
+  if(item.rota === "admin"){
+    secao = item.secao || "Painel";
+    if(secao === "Logs") LOG.carregado = false;
+  }
+  ir(item.rota);
+}
+function atalhoAdminAtivo(item){
+  return item.rota === aba && (item.rota !== "admin" || item.secao === secao);
+}
+function navegacaoAdministrativa(){
+  const grupos = GRUPOS_ADMIN.map(grupo => {
+    const atual = grupo.itens.some(atalhoAdminAtivo);
+    return el("details",{className:"admin-nav-group",open:atual},
+      el("summary",{textContent:grupo.nome}),
+      el("div",{className:"admin-nav-links"},grupo.itens.map(item =>
+        botao(item.nome,() => abrirAtalhoAdmin(item),atalhoAdminAtivo(item) ? "pri" : ""))));
+  });
+  return el("section",{className:"admin-nav card","aria-label":"Navegação administrativa"},
+    el("div",{className:"admin-nav-head"},
+      el("div",{},el("strong",{textContent:"Navegação administrativa"}),el("p",{textContent:"Os módulos estão separados por área. Abra um grupo para acessar suas ferramentas."})),
+      botao("Painel geral",() => abrirAtalhoAdmin({rota:"admin",secao:"Painel"}),aba === "admin" && secao === "Painel" ? "pri" : "")),
+    el("div",{className:"admin-nav-groups"},grupos));
+}
+function painelAdministrativo(){
+  return [
+    titulo("Painel administrativo"),
+    el("p",{className:"admin-painel-intro",textContent:"Acesse as ferramentas pela área correspondente. Os módulos foram agrupados para reduzir a quantidade de abas no menu principal e facilitar a rotina administrativa."}),
+    el("div",{className:"admin-painel-grid"},GRUPOS_ADMIN.map(grupo =>
+      el("section",{className:"admin-painel-card"},
+        el("h3",{textContent:grupo.nome}),
+        el("p",{textContent:grupo.descricao}),
+        el("div",{className:"admin-painel-links"},grupo.itens.map(item =>
+          botao(item.nome,() => abrirAtalhoAdmin(item)))))))
+  ];
+}
+
 const telas = {
   rso: telaRSO,
-  controleRso: telaControleRSO,
+  controleRso: () => [navegacaoAdministrativa(), telaControleRSO()],
   cadastro: telaCadastro,
-  estagio: telaEstagio,
-  estagiarios: telaEstagiarios,
-  controleEstagio: telaControleEstagio,
-  baixa: telaBaixa,
+  estagio: () => [navegacaoAdministrativa(), telaEstagio()],
+  estagiarios: () => [navegacaoAdministrativa(), telaEstagiarios()],
+  controleEstagio: () => [navegacaoAdministrativa(), telaControleEstagio()],
+  baixa: () => [navegacaoAdministrativa(), telaBaixa()],
   avaliar: telaAvaliar,
   avisos(){
     const a = avisos();
@@ -3234,9 +3318,8 @@ const telas = {
     const areaAdm = el("div");
     const filtrarAdm = () => areaAdm.replaceChildren(tabela(membros().filter(x => (x.nome+" "+x.rg+" "+x.patente).toLowerCase().includes(buscaAdm.toLowerCase())), true));
     filtrarAdm();
-    const menu = el("div",{className:"secoes"}, ["Membros","Avisos","Patentes","Regulamento","Rodapé","Logs","Solicitações de Cadastro"].map(n =>
-      botao(n,() => { secao = n; if(n === "Logs") LOG.carregado = false; desenhar(); }, n === secao ? "pri" : "")));
     const partes = {
+      Painel: painelAdministrativo,
       Membros: () => [titulo(editM ? "Editar membro" : "Novo membro"), formM,
         el("div",{className:"filtros"}, el("input",{type:"search",placeholder:"Buscar membro para editar",value:buscaAdm,oninput:e => { buscaAdm = e.target.value; filtrarAdm(); }})), areaAdm],
       Avisos: () => [titulo("Avisos"), formA, avisos().map(x => cartaoAviso(x,true))],
@@ -3256,14 +3339,14 @@ const telas = {
       Logs: telaLogs,
       "Solicitações de Cadastro": telaSolicitacoesCadastro
     };
-    return [menu, partes[secao]()];
+    return secao === "Painel" ? partes.Painel() : [navegacaoAdministrativa(), partes[secao]()];
   }
 };
 
 function ir(destino){ aba = destino; location.hash = destino; desenhar(); }
 function desenhar(){
   const abasAdmin = ["admin","estagio","estagiarios","controleEstagio","controleRso","baixa"];
-  const abasMembro = ["rso","regulamento"];
+  const abasMembro = ["rso"];
   if(abasAdmin.includes(aba) && !admin){ destino = aba; aba = "login"; }
   if(abasMembro.includes(aba) && !admin && !membroAprovado){ destino = aba; aba = "login"; }
   if(aba === "avaliar" && !podeAvaliar()){
@@ -3280,11 +3363,10 @@ function desenhar(){
   s.textContent = usuario ? (admin ? "Sair" : "Minha conta") : "Login";
   s.onclick = () => usuario ? (admin ? sair() : ir("login")) : ir("login");
   const rolagem = document.getElementById("nav").scrollLeft;
-  const publicas = ["avisos","membros","hierarquia","informacoes"];
-  const paraMembros = ["rso","avaliar","regulamento"];
+  const publicas = ["avisos","membros","hierarquia","regulamento","informacoes"];
   document.getElementById("nav").replaceChildren(...Object.entries(ABAS)
-    .filter(([k]) => admin || publicas.includes(k) || (membroAprovado && ["rso","regulamento"].includes(k)) || (k === "avaliar" && podeAvaliar()))
-    .map(([k,t]) => botao(t,() => ir(k), k === aba ? "on" : "")));
+    .filter(([k]) => publicas.includes(k) || (k === "rso" && (admin || membroAprovado)) || (k === "avaliar" && podeAvaliar()) || (k === "admin" && admin))
+    .map(([k,t]) => botao(t,() => { if(k === "admin") secao = "Painel"; ir(k); }, k === aba || (k === "admin" && abasAdmin.includes(aba)) ? "on" : "")));
   document.getElementById("nav").scrollLeft = rolagem;
   const principal = document.getElementById("main");
   trocouAba = aba !== abaAnt;
