@@ -1102,9 +1102,10 @@ function tabela(itens, editar){
   return editar ? quadro : el("div",{className:"hud"}, el("div",{className:"tabela pub"}, el("div",{className:"rolagem"}, quadro.firstChild)));
 }
 const LOTES = ["Btl.","1ª","2ª","3ª"];
-const FUNCOES = ["Operacional","Estagiário","Sub CMD 1ª CIA","Sub CMD 2ª CIA","Instrutor","Comandante","Sub Comandante","Coord. ADM","Coord. OP"];
+const FUNCOES = ["Operacional","Braçal ROTA","Estagiário ROTA","Sub CMD 1ª CIA","Sub CMD 2ª CIA","Instrutor","Comandante","Sub Comandante","Coord. ADM","Coord. OP"];
 // o membro pode ter várias funções; cadastros antigos guardam um texto só, e continuam valendo
-const funcoesDe = m => [m?.funcao].flat().filter(Boolean);
+const nomeFuncao = f => { const valor = String(f || "").trim(); const chave = valor.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase(); return chave === "ESTAGIARIO" ? "Estagiário ROTA" : valor; };
+const funcoesDe = m => [...new Set([m?.funcao].flat().filter(Boolean).map(nomeFuncao))];
 const tagsFuncao = m => { const f = funcoesDe(m); return f.length ? el("div",{className:"fn-lista"}, f.map(x => el("span",{className:"tag fn " + classeFuncao(x),textContent:x}))) : NIL(); };
 const classeFuncao = f => { const t = String(f).toUpperCase(); return /ESTAGI.RIO/.test(t) ? "fn-est" : /COORD\W*ADM/.test(t) ? "fn-cadm" : /COORD\W*OP/.test(t) ? "fn-cop" : /SUB\W*COMANDANTE/.test(t) ? "fn-sub" : /COMANDANTE/.test(t) ? "fn-cmd" : /INSTRUTOR/.test(t) ? "fn-ins" : /SUB\W*CMD\W*1/.test(t) ? "fn-s1" : /SUB\W*CMD\W*2/.test(t) ? "fn-s2" : /1\W*CIA/.test(t) ? "fn-c1" : /2\W*CIA/.test(t) ? "fn-c2" : /OPERACIONAL/.test(t) ? "fn-op" : ""; };
 // lista de opções (um valor antigo fora da lista continua selecionável, para não se perder ao editar)
@@ -1428,7 +1429,7 @@ function localizarMembroDoEstagiario(estagiarioId, p){
   return {membro:null};
 }
 function dadosDoMembroEstagiario(estagiarioId, p, membroExistente){
-  const funcoes = [...new Set([...funcoesDe(membroExistente), "Estagiário"])];
+  const funcoes = [...new Set([...funcoesDe(membroExistente), "Estagiário ROTA"])];
   return {
     ...(membroExistente ? Object.fromEntries(Object.entries(membroExistente).filter(([k]) => k !== "id")) : {}),
     rg:String(p.cpf || "").trim(),
@@ -1547,7 +1548,7 @@ function formularioEstagiario(p={}){
     }
   }},
     titulo(atual?"Editar estagiário":"Cadastrar estagiário"),
-    el("p",{className:"est-hint",textContent:"Ao cadastrar, o estagiário também será incluído automaticamente no Quadro de membros com a função Estagiário. O ID do jogador será utilizado para vincular os dois cadastros."}),
+    el("p",{className:"est-hint",textContent:"Ao cadastrar, o estagiário também será incluído automaticamente no Quadro de membros com a função Estagiário ROTA. O ID do jogador será utilizado para vincular os dois cadastros."}),
     el("div",{className:"est-form-grid"},
       rotulo("Número de inscrição *",el("input",{name:"numero",value:p.numero||"",required:true,maxLength:30,placeholder:"Número / matrícula"})),
       rotulo("Nome completo *",el("input",{name:"nome",value:p.nome||"",required:true,maxLength:80,placeholder:"Nome e sobrenome"})),
