@@ -1685,8 +1685,10 @@ const POSICOES_RSO = [
   ["motorista","Motorista"],
   ["chefeBarca","Chefe de barca"],
   ["terceiroHomem","3º homem"],
-  ["quartoHomem","4º homem"]
+  ["quartoHomem","4º homem"],
+  ["quintoHomem","5º homem"]
 ];
+const POSICOES_RSO_NA = ["quartoHomem","quintoHomem"];
 const rsos = () => lista(DEMO ? dados.rso : rsoOnline)
   .sort((a,b) => String(b.inicio || "").localeCompare(String(a.inicio || "")) || (b.criado || 0) - (a.criado || 0));
 const dataHoraBR = valor => {
@@ -1699,19 +1701,22 @@ function campoMembroRSO(rotuloCampo, chave, rascunho, aceitaNA = false){
     value:m.id,
     textContent:`${m.nome} — ${m.patente || "Sem patente"}${m.rg ? " · ID " + m.rg : ""}`
   }));
-  const select = el("select",{name:chave,required:true},
-    el("option",{value:"",textContent:"Selecione um membro…"}),
-    ...(aceitaNA ? [el("option",{value:"N/A",textContent:"N/A — viatura com 3 integrantes"})] : []),
+  const mensagemNA = chave === "quintoHomem" ? "Sem quinto integrante nesta viatura." : "Sem quarto integrante nesta viatura.";
+  const opcaoNA = chave === "quintoHomem" ? "N/A — viatura com até 4 integrantes" : "N/A — viatura com 3 integrantes";
+  const select = el("select",{name:chave,required:!aceitaNA},
+    el("option",{value:"",textContent:aceitaNA ? "Opcional — selecione um membro ou N/A…" : "Selecione um membro…"}),
+    ...(aceitaNA ? [el("option",{value:"N/A",textContent:opcaoNA})] : []),
     ...opcoes);
   select.value = rascunho[chave] || "";
-  const patente = el("div",{className:"meta rso-patente",textContent:select.value === "N/A" ? "Sem quarto integrante nesta viatura." : "Patente: " + (membros().find(m => m.id === select.value)?.patente || "aguardando seleção")});
+  const patente = el("div",{className:"meta rso-patente",textContent:select.value === "N/A" ? mensagemNA : "Patente: " + (membros().find(m => m.id === select.value)?.patente || "aguardando seleção")});
   select.onchange = () => {
     rascunho[chave] = select.value;
     const m = membros().find(x => x.id === select.value);
-    patente.textContent = select.value === "N/A" ? "Sem quarto integrante nesta viatura." : "Patente: " + (m?.patente || "aguardando seleção");
+    patente.textContent = select.value === "N/A" ? mensagemNA : select.value ? "Patente: " + (m?.patente || "aguardando seleção") : "Campo opcional — nenhum integrante selecionado.";
   };
+  if(aceitaNA && !select.value) patente.textContent = "Campo opcional — nenhum integrante selecionado.";
   return el("div",{className:"rso-participante"},
-    el("label",{},el("span",{textContent:rotuloCampo + " *"}),select),patente);
+    el("label",{},el("span",{textContent:rotuloCampo + (aceitaNA ? " (opcional)" : " *")}),select),patente);
 }
 function participanteRSO(id){
   const m = membros().find(x => String(x.id) === String(id));
@@ -1727,7 +1732,7 @@ function formularioRSO(){
     const fd = new FormData(form);
     const v = Object.fromEntries(fd.entries());
     for(const [chave,nome] of POSICOES_RSO){
-      if(!v[chave]) return alert(`Selecione o membro para o campo ${nome}.`);
+      if(!v[chave] && !POSICOES_RSO_NA.includes(chave)) return alert(`Selecione o membro para o campo ${nome}.`);
     }
     for(const chave of ["prefixo","inicio","final","prisoes"]){
       if(!String(v[chave] || "").trim()) return alert("Preencha o prefixo, os horários e as prisões. Quando não houver prisões, informe ‘Nenhuma’.");
@@ -1746,7 +1751,7 @@ function formularioRSO(){
       return alert("O horário final precisa ser posterior ao horário de início.");
     const tripulacao = {};
     for(const [chave,nome] of POSICOES_RSO){
-      if(chave === "quartoHomem" && v[chave] === "N/A"){
+      if(POSICOES_RSO_NA.includes(chave) && (!v[chave] || v[chave] === "N/A")){
         tripulacao[chave] = "N/A";
         continue;
       }
@@ -1775,7 +1780,7 @@ function formularioRSO(){
     } else if(enviar) enviar.disabled = false;
   }},
     titulo("Preenchimento do RSO"),
-    el("p",{className:"est-hint",textContent:"Preencha os dados da equipe, da viatura e do patrulhamento. Os participantes e suas patentes são carregados automaticamente do Quadro de membros. No campo 4º homem, selecione N/A quando a viatura iniciar com apenas três integrantes. As quantidades das apreensões são opcionais; as prisões continuam sendo descritas em campo próprio."}),
+    el("p",{className:"est-hint",textContent:"Preencha os dados da equipe, da viatura e do patrulhamento. Os participantes e suas patentes são carregados automaticamente do Quadro de membros. Os campos 4º e 5º homem são opcionais; deixe em branco ou selecione N/A quando não houver esses integrantes. As quantidades das apreensões são opcionais; as prisões continuam sendo descritas em campo próprio."}),
     semMembros ? vazio("Não há membros cadastrados no Quadro de membros. O envio de RSO ficará disponível após o cadastro dos membros.") : null,
     el("div",{className:"rso-grid"},
       campoMembroRSO("Responsável pela viatura","responsavel",d),
@@ -1786,6 +1791,7 @@ function formularioRSO(){
       campoMembroRSO("Chefe de barca","chefeBarca",d),
       campoMembroRSO("3º homem","terceiroHomem",d),
       campoMembroRSO("4º homem","quartoHomem",d,true),
+      campoMembroRSO("5º homem","quintoHomem",d,true),
       el("div",{className:"rso-apreensoes"},
         el("strong",{textContent:"Apreensões — informe somente as quantidades coletadas"}),
         el("p",{className:"est-hint",textContent:"Todos os itens são opcionais. Quando não houver apreensão de um item, deixe a quantidade em branco."}),
@@ -1811,7 +1817,7 @@ function telaRSO(){
     rsoEnviado ? el("div",{className:"card rso-sucesso",role:"status"},el("strong",{textContent:"RSO enviado com sucesso."}),el("p",{textContent:"O relatório foi encaminhado ao Administrativo para revisão."})) : null,
     !rsoDraft ? botao("Enviar RSO",() => {
       rsoEnviado = false;
-      rsoDraft = {responsavel:"",prefixo:"",inicio:"",final:"",motorista:"",chefeBarca:"",terceiroHomem:"",quartoHomem:"",itensApreendidos:{},prisoes:""};
+      rsoDraft = {responsavel:"",prefixo:"",inicio:"",final:"",motorista:"",chefeBarca:"",terceiroHomem:"",quartoHomem:"",quintoHomem:"",itensApreendidos:{},prisoes:""};
       desenhar();
     },"pri") : formularioRSO()
   ];
@@ -1823,7 +1829,7 @@ function estatisticasRSO(){
     const vistos = new Set();
     for(const [chave] of POSICOES_RSO){
       const p = r[chave];
-      if(!p || (chave === "quartoHomem" && p === "N/A")) continue;
+      if(!p || (POSICOES_RSO_NA.includes(chave) && p === "N/A")) continue;
       const id = String(p.id || p.rg || `${p.nome || ""}|${p.patente || ""}`);
       if(vistos.has(id)) continue;
       vistos.add(id);
@@ -2203,7 +2209,7 @@ function conteudoControleRSO(){
       const status = r.statusRevisao || "Pendente";
       const equipe = el("div",{className:"rso-equipe"},POSICOES_RSO.map(([chave,nome]) => {
         const p = r[chave] || {};
-        if(chave === "quartoHomem" && p === "N/A") return el("div",{className:"rso-dado"},el("small",{textContent:nome}),el("strong",{textContent:"N/A"}),el("span",{className:"meta",textContent:"Viatura com três integrantes"}));
+        if(POSICOES_RSO_NA.includes(chave) && p === "N/A") return el("div",{className:"rso-dado"},el("small",{textContent:nome}),el("strong",{textContent:"N/A"}),el("span",{className:"meta",textContent:chave === "quintoHomem" ? "Viatura com quatro integrantes ou menos" : "Viatura com três integrantes"}));
         return el("div",{className:"rso-dado"},el("small",{textContent:nome}),el("strong",{textContent:[p.patente,p.nome].filter(Boolean).join(" ") || "—"}),
           el("span",{className:"meta",textContent:p.rg ? "ID " + p.rg : ""}));
       }));
@@ -2591,6 +2597,7 @@ function legivel(raiz, o){
     "Chefe de barca":[o.chefeBarca?.patente,o.chefeBarca?.nome].filter(Boolean).join(" "),
     "3º homem":[o.terceiroHomem?.patente,o.terceiroHomem?.nome].filter(Boolean).join(" "),
     "4º homem":o.quartoHomem === "N/A" ? "N/A" : [o.quartoHomem?.patente,o.quartoHomem?.nome].filter(Boolean).join(" "),
+    "5º homem":o.quintoHomem === "N/A" ? "N/A" : [o.quintoHomem?.patente,o.quintoHomem?.nome].filter(Boolean).join(" "),
     "Apreensões":o.apreensoes,"Prisões":o.prisoes,"Revisão":o.statusRevisao});
   if(raiz === "baixas") return limparObj({"Nome":o.nome, "ID":o.rg, "Patente":o.patente, "Motivo":o.motivo, "Data da baixa":o.data ? dataBR(o.data) : "", "Observação":o.obs});
   return null;
