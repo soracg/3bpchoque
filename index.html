@@ -2669,7 +2669,7 @@ async function exportarQuadroMembrosPNG(){
     y+=54;
     for(const item of grupo.itens){
       const m=item.m,h=item.altura;
-      caixa(margem,y,largura-margem*2,h,gradiente(margem,y,largura-margin,y+h,"#171a14","#10120f"),"#37301e",11);
+      caixa(margem,y,largura-margem*2,h,gradiente(margem,y,largura-margem,y+h,"#171a14","#10120f"),"#37301e",11);
       ctx.fillStyle=cores.ouro;ctx.fillRect(margem+1,y+12,4,h-24);
 
       // ID
