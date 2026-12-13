@@ -2508,8 +2508,9 @@ async function exportarQuadroMembrosPNG(){
   const listaMembros = membros();
   if(!listaMembros.length) throw new Error("Não há membros cadastrados para exportar.");
 
-  const largura = 2400, margem = 90, gap = 10;
-  const larguras = [120,470,250,390,810,130];
+  // A exportação é dividida em páginas horizontais de alta resolução para leitura direta no Discord.
+  const largura = 3000, margem = 100, gap = 12;
+  const larguras = [640,400,660,820,232];
   const cores = {
     fundo:"#080a09",fundo2:"#10120f",cartao:"#141713",cartao2:"#1b1d16",
     ouro:"#d8ad43",ouroClaro:"#f2d47a",texto:"#f5f2e9",suave:"#b4b09f",
@@ -2519,205 +2520,224 @@ async function exportarQuadroMembrosPNG(){
   if(!ctxMedida) throw new Error("Seu navegador não conseguiu preparar o relatório.");
   const numero = v => new Intl.NumberFormat("pt-BR").format(Number(v || 0));
   const data = v => v ? dataBR(v) : "Não informado";
-  const wrap = (texto, max, fonte) => {
-    ctxMedida.font = fonte;
-    const palavras = String(texto || "—").split(/\s+/).filter(Boolean);
-    const linhas = []; let linha = "";
+  const wrap = (valor,max,fonte) => {
+    ctxMedida.font=fonte;
+    const palavras=String(valor || "—").split(/\s+/).filter(Boolean);
+    const linhas=[];let linha="";
     for(const palavra of palavras){
-      const tentativa = linha ? linha + " " + palavra : palavra;
-      if(linha && ctxMedida.measureText(tentativa).width > max){ linhas.push(linha); linha = palavra; }
-      else linha = tentativa;
+      const tentativa=linha ? linha+" "+palavra : palavra;
+      if(linha && ctxMedida.measureText(tentativa).width>max){linhas.push(linha);linha=palavra;}
+      else linha=tentativa;
     }
     if(linha || !linhas.length) linhas.push(linha || "—");
     return linhas;
   };
-  const qualTexto = m => Object.keys(GRUPOS).map(g => {
-    const nomes = itensDe(m,g).map(k => CATALOGO[g][k]);
+  const qualTexto = m => Object.keys(GRUPOS).map(g=>{
+    const nomes=itensDe(m,g).map(k=>CATALOGO[g][k]);
     return nomes.length ? `${GRUPOS[g]}: ${nomes.join(", ")}` : "";
   }).filter(Boolean).join("  ·  ") || "Sem cursos ou distinções cadastradas";
   const funcTexto = m => {
-    const funcoes = funcoesDe(m);
+    const funcoes=funcoesDe(m);
     return `Lote: ${m.lote || "Não informado"}  ·  Funções: ${funcoes.length ? funcoes.join(", ") : "Não informadas"}`;
   };
 
-  const agrupados = [];
+  const agrupados=[];
   for(const m of listaMembros){
-    const categoria = categoriaDe(m.patente);
-    let grupo = agrupados.find(g => g.nome === categoria);
-    if(!grupo){ grupo = {nome:categoria, itens:[]}; agrupados.push(grupo); }
-    const linhasFunc = wrap(funcTexto(m), larguras[3]-34, "500 16px Arial, sans-serif");
-    const linhasQual = wrap(qualTexto(m), larguras[4]-34, "500 16px Arial, sans-serif");
-    const linhasMeta = Math.max(linhasFunc.length, linhasQual.length);
-    grupo.itens.push({m,linhasFunc,linhasQual,altura:Math.max(108,76+linhasMeta*23)});
+    const categoria=categoriaDe(m.patente);
+    let grupo=agrupados.find(g=>g.nome===categoria);
+    if(!grupo){grupo={nome:categoria,itens:[]};agrupados.push(grupo);}
+    const linhasNome=wrap(m.nome || "Nome não informado",larguras[0]-34,"700 34px Arial, sans-serif");
+    const linhasFunc=wrap(funcTexto(m),larguras[3]-34,"500 20px Arial, sans-serif");
+    const linhasQual=wrap(qualTexto(m),larguras[4]-34,"500 20px Arial, sans-serif");
+    const altura=Math.max(190,104+linhasNome.length*38,92+Math.max(linhasFunc.length,linhasQual.length)*28);
+    grupo.itens.push({m,linhasNome,linhasFunc,linhasQual,altura});
   }
 
-  const total = listaMembros.length;
-  const ativos = listaMembros.filter(m => m.status === "Ativo").length;
-  const afastados = listaMembros.filter(m => m.status === "Afastado").length;
-  const inativos = listaMembros.filter(m => m.status === "Inativo").length;
-  const yInicioGrupos = 572;
-  let altura = yInicioGrupos + 58;
-  for(const g of agrupados) altura += 58 + g.itens.reduce((s,r)=>s+r.altura+8,0) + 10;
-  altura += 150;
-  if(altura > 30000) throw new Error("O quadro possui muitos registros para uma única imagem. Reduza o efetivo exibido e tente novamente.");
+  // Limita a altura de cada arte: o Discord consegue exibir cada página maior e com texto legível.
+  const paginas=[];
+  const maxAlturaConteudo=1080;
+  for(const grupo of agrupados){
+    let lote=[],soma=0;
+    for(const item of grupo.itens){
+      const proxima=soma+(lote.length?12:0)+item.altura;
+      if(lote.length && (lote.length>=6 || proxima>maxAlturaConteudo)){
+        paginas.push({categoria:grupo.nome,itens:lote,quantidadeGrupo:grupo.itens.length});
+        lote=[];soma=0;
+      }
+      lote.push(item);soma+=(lote.length>1?12:0)+item.altura;
+    }
+    if(lote.length) paginas.push({categoria:grupo.nome,itens:lote,quantidadeGrupo:grupo.itens.length});
+  }
+  if(!paginas.length) throw new Error("Não foi possível organizar os membros para exportação.");
 
-  const canvas = document.createElement("canvas");
-  canvas.width = largura; canvas.height = altura;
-  const ctx = canvas.getContext("2d");
-  if(!ctx) throw new Error("Não foi possível criar a imagem PNG.");
-  const arredondado = (x,y,w,h,r=16) => {
-    ctx.beginPath(); ctx.moveTo(x+r,y); ctx.lineTo(x+w-r,y); ctx.quadraticCurveTo(x+w,y,x+w,y+r);
-    ctx.lineTo(x+w,y+h-r); ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h); ctx.lineTo(x+r,y+h);
-    ctx.quadraticCurveTo(x,y+h,x,y+h-r); ctx.lineTo(x,y+r); ctx.quadraticCurveTo(x,y,x+r,y); ctx.closePath();
-  };
-  const caixa = (x,y,w,h,fill,stroke=cores.linha,r=15) => {
-    arredondado(x,y,w,h,r); ctx.fillStyle=fill; ctx.fill();
-    if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=1.5;ctx.stroke();}
-  };
-  const texto = (valor,x,y,tamanho=20,peso="500",cor=cores.texto,alinhamento="left",maxWidth) => {
-    ctx.save(); ctx.font=`${peso} ${tamanho}px Arial, sans-serif`; ctx.fillStyle=cor;
-    ctx.textAlign=alinhamento; ctx.textBaseline="middle";
-    if(maxWidth) ctx.fillText(String(valor),x,y,maxWidth); else ctx.fillText(String(valor),x,y);
-    ctx.restore();
-  };
-  const gradiente = (x,y,w,h,c1,c2) => {
-    const g=ctx.createLinearGradient(x,y,x+w,y+h);g.addColorStop(0,c1);g.addColorStop(1,c2);return g;
-  };
-  const carregarImagem = src => new Promise(resolve => {
+  const total=listaMembros.length;
+  const ativos=listaMembros.filter(m=>m.status==="Ativo").length;
+  const afastados=listaMembros.filter(m=>m.status==="Afastado").length;
+  const inativos=listaMembros.filter(m=>m.status==="Inativo").length;
+  const carregarImagem = src => new Promise(resolve=>{
     if(!src){resolve(null);return;}
-    const img = new Image(); let terminou=false;
-    const fim = v => {if(!terminou){terminou=true;resolve(v);}};
-    img.onload=()=>fim(img); img.onerror=()=>fim(null); img.src=src;
-    if(img.complete) fim(img.naturalWidth ? img : null);
-    setTimeout(()=>fim(img.complete && img.naturalWidth ? img : null),5000);
+    const img=new Image();let terminou=false;
+    const fim=v=>{if(!terminou){terminou=true;resolve(v);}};
+    img.onload=()=>fim(img);img.onerror=()=>fim(null);img.src=src;
+    if(img.complete) fim(img.naturalWidth?img:null);
+    setTimeout(()=>fim(img.complete&&img.naturalWidth?img:null),5000);
   });
-  const conterImagem = (img,x,y,w,h) => {
-    if(!img || !img.naturalWidth || !img.naturalHeight) return;
-    const escala=Math.min(w/img.naturalWidth,h/img.naturalHeight);
-    const dw=img.naturalWidth*escala,dh=img.naturalHeight*escala;
-    ctx.drawImage(img,x+(w-dw)/2,y+(h-dh)/2,dw,dh);
-  };
-
-  // Carrega os brasões e as insígnias de patente antes de desenhar para evitar imagens ausentes no PNG.
-  const imgRota = await carregarImagem(document.getElementById("brasao")?.src || "rota.webp");
-  const imgPMESP = await carregarImagem(document.getElementById("pmesp")?.src || "");
-  const patentesUnicas = [...new Set(listaMembros.map(m=>m.patente).filter(Boolean))];
-  const imagensPatente = new Map();
+  const imgRota=await carregarImagem(document.getElementById("brasao")?.src || "rota.webp");
+  const imgPMESP=await carregarImagem(document.getElementById("pmesp")?.src || "");
+  const patentesUnicas=[...new Set(listaMembros.map(m=>m.patente).filter(Boolean))];
+  const imagensPatente=new Map();
   await Promise.all(patentesUnicas.map(async p=>{
     const chave=SIMBOLO[p] ? "pat-"+SIMBOLO[p] : "";
     if(chave && IMAGENS[chave]) imagensPatente.set(p,await carregarImagem(IMAGENS[chave]));
   }));
 
-  // Fundo, textura discreta e moldura institucional.
-  ctx.fillStyle=cores.fundo;ctx.fillRect(0,0,largura,altura);
-  const fundo=ctx.createRadialGradient(largura/2,0,50,largura/2,0,1450);
-  fundo.addColorStop(0,"#24200f");fundo.addColorStop(.48,"#10120f");fundo.addColorStop(1,cores.fundo);
-  ctx.fillStyle=fundo;ctx.fillRect(0,0,largura,altura);
-  ctx.save();ctx.strokeStyle="rgba(216,173,67,.055)";ctx.lineWidth=1;
-  for(let x=0;x<largura;x+=56){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,altura);ctx.stroke();}
-  for(let y=0;y<altura;y+=56){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(largura,y);ctx.stroke();}
-  ctx.restore();
-  ctx.fillStyle=cores.ouro;ctx.fillRect(0,0,largura,9);ctx.fillRect(0,altura-9,largura,9);
-  ctx.fillStyle="rgba(216,173,67,.16)";ctx.fillRect(margem,40,largura-margem*2,1);
+  const arredondado=(ctx,x,y,w,h,r=16)=>{
+    ctx.beginPath();ctx.moveTo(x+r,y);ctx.lineTo(x+w-r,y);ctx.quadraticCurveTo(x+w,y,x+w,y+r);
+    ctx.lineTo(x+w,y+h-r);ctx.quadraticCurveTo(x+w,y+h,x+w-r,y+h);ctx.lineTo(x+r,y+h);
+    ctx.quadraticCurveTo(x,y+h,x,y+h-r);ctx.lineTo(x,y+r);ctx.quadraticCurveTo(x,y,x+r,y);ctx.closePath();
+  };
+  const caixa=(ctx,x,y,w,h,fill,stroke=cores.linha,r=15)=>{
+    arredondado(ctx,x,y,w,h,r);ctx.fillStyle=fill;ctx.fill();
+    if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=1.5;ctx.stroke();}
+  };
+  const texto=(ctx,valor,x,y,tamanho=20,peso="500",cor=cores.texto,alinhamento="left",maxWidth)=>{
+    ctx.save();ctx.font=`${peso} ${tamanho}px Arial, sans-serif`;ctx.fillStyle=cor;ctx.textAlign=alinhamento;ctx.textBaseline="middle";
+    if(maxWidth) ctx.fillText(String(valor),x,y,maxWidth);else ctx.fillText(String(valor),x,y);
+    ctx.restore();
+  };
+  const conterImagem=(ctx,img,x,y,w,h)=>{
+    if(!img || !img.naturalWidth || !img.naturalHeight) return;
+    const escala=Math.min(w/img.naturalWidth,h/img.naturalHeight);
+    const dw=img.naturalWidth*escala,dh=img.naturalHeight*escala;
+    ctx.drawImage(img,x+(w-dw)/2,y+(h-dh)/2,dw,dh);
+  };
+  const gradiente=(ctx,x,y,w,h,c1,c2)=>{
+    const g=ctx.createLinearGradient(x,y,x+w,y+h);g.addColorStop(0,c1);g.addColorStop(1,c2);return g;
+  };
+  const gerarBlob = async (pagina,indice) => {
+    const yInicio=632;
+    const conteudoAltura=pagina.itens.reduce((s,item,i)=>s+(i?12:0)+item.altura,0);
+    const rodapeY=yInicio+conteudoAltura+26;
+    const altura=rodapeY+120;
+    const canvas=document.createElement("canvas");canvas.width=largura;canvas.height=altura;
+    const ctx=canvas.getContext("2d");
+    if(!ctx) throw new Error("Não foi possível criar uma das páginas PNG.");
 
-  // Cabeçalho com os dois brasões e identificação da unidade.
-  const logoY=62, logoW=154, logoH=146;
-  caixa(margem,logoY,logoW,logoH,"#f2efe6","#cba345",18);
-  caixa(largura-margem-logoW,logoY,logoW,logoH,"#f2efe6","#cba345",18);
-  conterImagem(imgRota,margem+9,logoY+9,logoW-18,logoH-18);
-  conterImagem(imgPMESP,largura-margem-logoW+9,logoY+9,logoW-18,logoH-18);
-  texto("1º BPCHQ ROTA",largura/2,94,52,"800",cores.ouroClaro,"center");
-  texto("QUADRO GERAL DO EFETIVO",largura/2,151,28,"700",cores.texto,"center");
-  texto("HIERARQUIA  ·  FUNÇÕES  ·  QUALIFICAÇÕES",largura/2,190,18,"600",cores.suave,"center");
-  texto("UNIDADE DE ROLEPLAY  /  RELAÇÃO ADMINISTRATIVA",largura/2,226,15,"600",cores.ouro,"center");
-  ctx.fillStyle=cores.ouro;ctx.fillRect(margem,248,largura-margem*2,2);
-  texto("RELAÇÃO CONSOLIDADA DO QUADRO DE MEMBROS",margem,275,17,"700",cores.suave);
-  texto(`EMITIDO EM ${new Date().toLocaleString("pt-BR")}`,largura-margem,275,15,"600",cores.suave,"right");
+    ctx.fillStyle=cores.fundo;ctx.fillRect(0,0,largura,altura);
+    const fundo=ctx.createRadialGradient(largura/2,0,50,largura/2,0,1450);
+    fundo.addColorStop(0,"#24200f");fundo.addColorStop(.48,"#10120f");fundo.addColorStop(1,cores.fundo);
+    ctx.fillStyle=fundo;ctx.fillRect(0,0,largura,altura);
+    ctx.save();ctx.strokeStyle="rgba(216,173,67,.045)";ctx.lineWidth=1;
+    for(let x=0;x<largura;x+=64){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,altura);ctx.stroke();}
+    for(let y=0;y<altura;y+=64){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(largura,y);ctx.stroke();}
+    ctx.restore();
+    ctx.fillStyle=cores.ouro;ctx.fillRect(0,0,largura,9);ctx.fillRect(0,altura-9,largura,9);
 
-  // Indicadores resumidos.
-  const kpis=[
-    ["TOTAL DE MEMBROS",total,cores.ouroClaro],
-    ["ATIVOS",ativos,cores.verde],
-    ["AFASTADOS",afastados,cores.amarelo],
-    ["INATIVOS",inativos,cores.vermelho]
-  ];
-  const kGap=18,kW=(largura-margem*2-kGap*3)/4,kY=305,kH=112;
-  kpis.forEach((k,i)=>{
-    const x=margem+i*(kW+kGap);caixa(x,kY,kW,kH,gradiente(x,kY,x+kW,kY+kH,"#1b1d16","#10120f"));
-    ctx.fillStyle=k[2];ctx.fillRect(x+1,kY+18,4,kH-36);
-    texto(k[0],x+24,kY+29,15,"700",cores.suave);
-    texto(numero(k[1]),x+24,kY+76,40,"800",k[2]);
-  });
+    const logoY=64,logoW=170,logoH=150;
+    caixa(ctx,margem,logoY,logoW,logoH,"#f2efe6","#cba345",18);
+    caixa(ctx,largura-margem-logoW,logoY,logoW,logoH,"#f2efe6","#cba345",18);
+    conterImagem(ctx,imgRota,margem+9,logoY+9,logoW-18,logoH-18);
+    conterImagem(ctx,imgPMESP,largura-margem-logoW+9,logoY+9,logoW-18,logoH-18);
+    texto(ctx,"1º BPCHQ ROTA",largura/2,92,62,"800",cores.ouroClaro,"center");
+    texto(ctx,"QUADRO GERAL DO EFETIVO",largura/2,158,34,"700",cores.texto,"center");
+    texto(ctx,"HIERARQUIA  ·  FUNÇÕES  ·  QUALIFICAÇÕES",largura/2,204,21,"600",cores.suave,"center");
+    texto(ctx,"UNIDADE DE ROLEPLAY  /  RELAÇÃO ADMINISTRATIVA",largura/2,246,17,"600",cores.ouro,"center");
+    ctx.fillStyle=cores.ouro;ctx.fillRect(margem,278,largura-margem*2,2);
+    texto(ctx,"RELAÇÃO CONSOLIDADA DO QUADRO DE MEMBROS",margem,304,18,"700",cores.suave);
+    texto(ctx,`EMITIDO EM ${new Date().toLocaleString("pt-BR")}`,largura-margem,304,16,"600",cores.suave,"right");
 
-  // Cabeçalho das colunas.
-  texto("EFETIVO ORGANIZADO POR CATEGORIA DE PATENTE",margem,466,22,"800",cores.ouroClaro);
-  texto("Os dados abaixo reproduzem somente as informações públicas do Quadro de Membros.",margem,495,15,"500",cores.suave);
-  const xs=[];let cursor=margem;for(const w of larguras){xs.push(cursor);cursor+=w+gap;}
-  const cabY=526,cabH=42;
-  caixa(margem,cabY,largura-margem*2,cabH,"#292315","#76602d",9);
-  const cabecalhos=["ID / PASSAPORTE","NOME E DATAS","PATENTE","LOTE / FUNÇÕES","CURSOS E DISTINÇÕES","STATUS"];
-  cabecalhos.forEach((t,i)=>texto(t,xs[i]+12,cabY+cabH/2,13,"800",cores.ouroClaro));
+    const kpis=[["TOTAL DO EFETIVO",total,cores.ouroClaro],["ATIVOS",ativos,cores.verde],["AFASTADOS",afastados,cores.amarelo],["INATIVOS",inativos,cores.vermelho]];
+    const kGap=18,kW=(largura-margem*2-kGap*3)/4,kY=330,kH=94;
+    kpis.forEach((k,i)=>{
+      const x=margem+i*(kW+kGap);caixa(ctx,x,kY,kW,kH,gradiente(ctx,x,kY,kW,kH,"#1b1d16","#10120f"));
+      ctx.fillStyle=k[2];ctx.fillRect(x+1,kY+16,4,kH-32);
+      texto(ctx,k[0],x+24,kY+26,16,"700",cores.suave);
+      texto(ctx,numero(k[1]),x+24,kY+66,38,"800",k[2]);
+    });
 
-  let y=yInicioGrupos;
-  const altStatus={Ativo:cores.verde,Afastado:cores.amarelo,Inativo:cores.vermelho};
-  for(const grupo of agrupados){
-    y+=8;
-    caixa(margem,y,largura-margem*2,46,"#171912","#554625",9);
-    ctx.fillStyle=cores.ouro;ctx.fillRect(margem,y+7,5,32);
-    texto(grupo.nome.toUpperCase(),margem+20,y+23,18,"800",cores.ouroClaro);
-    texto(`${String(grupo.itens.length).padStart(2,"0")} INTEGRANTE(S)`,largura-margem-18,y+23,14,"700",cores.suave,"right");
-    y+=54;
-    for(const item of grupo.itens){
+    texto(ctx,`CATEGORIA: ${pagina.categoria.toUpperCase()}`,margem,470,28,"800",cores.ouroClaro);
+    texto(ctx,`${pagina.quantidadeGrupo} INTEGRANTE(S) NESTA CATEGORIA  ·  PÁGINA ${indice+1} DE ${paginas.length}`,largura-margem,470,17,"700",cores.suave,"right");
+    texto(ctx,"Cada página foi dimensionada para manter nomes e informações legíveis na visualização do Discord.",margem,508,17,"500",cores.suave);
+
+    const xs=[];let cursor=margem;for(const w of larguras){xs.push(cursor);cursor+=w+gap;}
+    const cabY=550,cabH=52;
+    caixa(ctx,margem,cabY,largura-margem*2,cabH,"#292315","#76602d",9);
+    ["NOME / PASSAPORTE","PATENTE","LOTE / FUNÇÕES","CURSOS E DISTINÇÕES","STATUS"].forEach((t,i)=>texto(ctx,t,xs[i]+14,cabY+cabH/2,15,"800",cores.ouroClaro,"left",larguras[i]-20));
+
+    let y=yInicio;
+    const altStatus={Ativo:cores.verde,Afastado:cores.amarelo,Inativo:cores.vermelho};
+    for(const item of pagina.itens){
       const m=item.m,h=item.altura;
-      caixa(margem,y,largura-margem*2,h,gradiente(margem,y,largura-margem,y+h,"#171a14","#10120f"),"#37301e",11);
-      ctx.fillStyle=cores.ouro;ctx.fillRect(margem+1,y+12,4,h-24);
+      caixa(ctx,margem,y,largura-margem*2,h,gradiente(ctx,margem,y,largura-margem,h,"#171a14","#10120f"),"#37301e",13);
+      ctx.fillStyle=cores.ouro;ctx.fillRect(margem+1,y+14,5,h-28);
 
-      // ID
-      caixa(xs[0]+7,y+22,larguras[0]-14,42,"#252317","#6e5927",8);
-      texto(m.rg || "—",xs[0]+larguras[0]/2,y+43,18,"800",cores.ouroClaro,"center",larguras[0]-28);
+      texto(ctx,"NOME",xs[0]+14,y+24,12,"800",cores.ouro);
+      item.linhasNome.forEach((linha,i)=>texto(ctx,linha,xs[0]+14,y+58+i*38,34,"800",cores.texto,"left",larguras[0]-32));
+      texto(ctx,`ID / PASSAPORTE: ${m.rg || "—"}`,xs[0]+14,y+h-45,22,"700",cores.ouroClaro,"left",larguras[0]-32);
+      texto(ctx,`Admissão: ${data(m.admissao)}  ·  Promoção: ${data(m.promocao)}`,xs[0]+14,y+h-18,16,"500",cores.suave,"left",larguras[0]-32);
 
-      // Nome e datas
-      texto(m.nome || "Nome não informado",xs[1]+10,y+34,22,"800",cores.texto,"left",larguras[1]-22);
-      const datas=`Admissão: ${data(m.admissao)}   ·   Última promoção: ${data(m.promocao)}`;
-      texto(datas,xs[1]+10,y+68,13,"500",cores.suave,"left",larguras[1]-22);
-
-      // Patente e insígnia (quando disponível)
       const ins=imagensPatente.get(m.patente);
-      if(ins) conterImagem(ins,xs[2]+8,y+22,70,52);
-      texto(m.patente || "Sem patente",xs[2]+(ins?84:12),y+44,18,"700",cores.texto,"left",larguras[2]-(ins?95:24));
+      if(ins) conterImagem(ctx,ins,xs[1]+14,y+h/2-44,94,88);
+      texto(ctx,m.patente || "Sem patente",xs[1]+(ins?118:14),y+h/2,25,"800",cores.texto,"left",larguras[1]-(ins?132:28));
 
-      // Lote e funções.
-      texto("LOTE / FUNÇÕES",xs[3]+9,y+20,11,"800",cores.ouro);
-      item.linhasFunc.forEach((linha,i)=>texto(linha,xs[3]+9,y+45+i*22,15,"500",cores.texto,"left",larguras[3]-20));
+      texto(ctx,"LOTE / FUNÇÕES",xs[2]+14,y+27,13,"800",cores.ouro);
+      item.linhasFunc.forEach((linha,i)=>texto(ctx,linha,xs[2]+14,y+65+i*27,20,"600",cores.texto,"left",larguras[2]-30));
 
-      // Cursos, especializações, láureas e condecorações.
-      texto("FORMAÇÃO E DISTINÇÕES",xs[4]+9,y+20,11,"800",cores.ouro);
-      item.linhasQual.forEach((linha,i)=>texto(linha,xs[4]+9,y+45+i*22,15,"500",cores.texto,"left",larguras[4]-20));
+      texto(ctx,"FORMAÇÃO E DISTINÇÕES",xs[3]+14,y+27,13,"800",cores.ouro);
+      item.linhasQual.forEach((linha,i)=>texto(ctx,linha,xs[3]+14,y+65+i*27,20,"600",cores.texto,"left",larguras[3]-30));
 
-      // Situação funcional.
-      const status=String(m.status || "Não informado");
-      const statusCor=altStatus[status] || cores.cinza;
-      caixa(xs[5]+5,y+h/2-18,larguras[5]-10,36,"#25271f",statusCor,18);
-      texto(status.toUpperCase(),xs[5]+larguras[5]/2,y+h/2,12,"800",statusCor,"center",larguras[5]-16);
-      y+=h+8;
+      const status=String(m.status || "Não informado"),statusCor=altStatus[status] || cores.cinza;
+      caixa(ctx,xs[4]+12,y+h/2-23,larguras[4]-24,46,"#25271f",statusCor,22);
+      texto(ctx,status.toUpperCase(),xs[4]+larguras[4]/2,y+h/2,17,"800",statusCor,"center",larguras[4]-38);
+      y+=h+12;
     }
-  }
 
-  // Rodapé e declaração de finalidade.
-  y+=10;ctx.fillStyle=cores.linha;ctx.fillRect(margem,y,largura-margem*2,1);
-  texto("1º BPCHQ ROTA  ·  QUADRO DE MEMBROS",largura/2,y+32,17,"800",cores.ouroClaro,"center");
-  texto("Documento de roleplay para consulta entre unidades. Sem vínculo institucional com a PMESP.",largura/2,y+61,14,"500",cores.suave,"center");
-  texto(`Exportado em ${new Date().toLocaleString("pt-BR")}  ·  ${total} membro(s) relacionado(s)`,largura/2,y+88,13,"500",cores.suave,"center");
+    ctx.fillStyle=cores.linha;ctx.fillRect(margem,rodapeY,largura-margem*2,1);
+    texto(ctx,"1º BPCHQ ROTA  ·  QUADRO DE MEMBROS",largura/2,rodapeY+32,18,"800",cores.ouroClaro,"center");
+    texto(ctx,"Documento de roleplay para consulta entre unidades. Sem vínculo institucional com a PMESP.",largura/2,rodapeY+62,15,"500",cores.suave,"center");
+    texto(ctx,`Exportado em ${new Date().toLocaleString("pt-BR")}  ·  ${total} membro(s) no efetivo`,largura/2,rodapeY+91,14,"500",cores.suave,"center");
 
-  const link=document.createElement("a");
+    return await new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(new Error("O navegador não conseguiu gerar uma página PNG.")),"image/png"));
+  };
+
+  // Gera as páginas sequencialmente para controlar a memória do navegador.
+  const arquivos=[];
   const dataArquivo=new Date().toISOString().slice(0,10);
-  link.download=`Quadro_de_Membros_1BPChq_ROTA_${dataArquivo}.png`;
-  if(typeof canvas.toBlob === "function"){
-    const blob=await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(new Error("O navegador não conseguiu gerar o arquivo PNG.")),"image/png"));
-    const url=URL.createObjectURL(blob);link.href=url;document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),3000);
-  }else{
-    link.href=canvas.toDataURL("image/png");document.body.appendChild(link);link.click();link.remove();
+  for(let i=0;i<paginas.length;i++){
+    const blob=await gerarBlob(paginas[i],i);
+    arquivos.push({blob,nome:`Quadro_1BPChq_ROTA_Pagina_${String(i+1).padStart(2,"0")}_de_${String(paginas.length).padStart(2,"0")}_${dataArquivo}.png`,categoria:paginas[i].categoria});
   }
+  abrirDownloadsQuadroPNG(arquivos);
+}
+
+function abrirDownloadsQuadroPNG(arquivos){
+  document.getElementById("quadro-png-modal")?.remove();
+  const urls=arquivos.map(a=>URL.createObjectURL(a.blob));
+  const overlay=document.createElement("div");overlay.id="quadro-png-modal";overlay.setAttribute("role","dialog");overlay.setAttribute("aria-modal","true");overlay.setAttribute("aria-label","Páginas PNG do Quadro de Membros");
+  Object.assign(overlay.style,{position:"fixed",inset:"0",zIndex:"99999",background:"rgba(0,0,0,.82)",backdropFilter:"blur(8px)",display:"flex",alignItems:"center",justifyContent:"center",padding:"20px"});
+  const painel=document.createElement("div");Object.assign(painel.style,{width:"min(900px,100%)",maxHeight:"90vh",overflow:"auto",background:"linear-gradient(150deg,#191a14,#0b0d0b)",border:"1px solid #80652c",borderRadius:"14px",padding:"22px",boxShadow:"0 24px 80px rgba(0,0,0,.55)",color:"#f5f2e9",fontFamily:"Arial,sans-serif"});
+  const topo=document.createElement("div");Object.assign(topo.style,{display:"flex",justifyContent:"space-between",alignItems:"center",gap:"12px",flexWrap:"wrap",marginBottom:"10px"});
+  const titulo=document.createElement("div");titulo.textContent="QUADRO DE MEMBROS · PNG PARA DISCORD";Object.assign(titulo.style,{fontSize:"20px",fontWeight:"800",letterSpacing:"1px",color:"#f2d47a"});
+  const fechar=document.createElement("button");fechar.type="button";fechar.textContent="Fechar";Object.assign(fechar.style,{background:"#d8ad43",color:"#17130a",border:"0",borderRadius:"6px",padding:"9px 14px",fontWeight:"800",cursor:"pointer"});
+  topo.append(titulo,fechar);painel.append(topo);
+  const aviso=document.createElement("p");aviso.textContent=`Foram geradas ${arquivos.length} páginas em alta resolução. Baixe as imagens abaixo e envie todas juntas no Discord; cada página foi dimensionada para leitura sem precisar ampliar uma imagem muito comprida.`;Object.assign(aviso.style,{color:"#c6c0ad",fontSize:"14px",lineHeight:"1.55",margin:"0 0 16px"});painel.append(aviso);
+  const grade=document.createElement("div");Object.assign(grade.style,{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(230px,1fr))",gap:"10px"});
+  arquivos.forEach((arquivo,i)=>{
+    const card=document.createElement("div");Object.assign(card.style,{display:"flex",alignItems:"center",justifyContent:"space-between",gap:"10px",padding:"12px",background:"#171a14",border:"1px solid #40371f",borderRadius:"9px"});
+    const info=document.createElement("div");Object.assign(info.style,{minWidth:"0"});
+    const nome=document.createElement("div");nome.textContent=`PÁGINA ${String(i+1).padStart(2,"0")}`;Object.assign(nome.style,{fontSize:"13px",fontWeight:"800",color:"#f2d47a"});
+    const sub=document.createElement("div");sub.textContent=arquivo.categoria;Object.assign(sub.style,{fontSize:"12px",color:"#b4b09f",marginTop:"4px",overflowWrap:"anywhere"});
+    info.append(nome,sub);
+    const link=document.createElement("a");link.href=urls[i];link.download=arquivo.nome;link.textContent="Baixar PNG";Object.assign(link.style,{flex:"none",display:"inline-block",background:"linear-gradient(135deg,#f5d36f,#bd8d22)",color:"#17130a",fontSize:"12px",fontWeight:"800",textDecoration:"none",padding:"9px 11px",borderRadius:"6px"});
+    card.append(info,link);grade.append(card);
+  });
+  painel.append(grade);
+  const nota=document.createElement("p");nota.textContent="Dica: no Discord, selecione todas as páginas PNG de uma vez para enviar o quadro completo em sequência.";Object.assign(nota.style,{fontSize:"12px",lineHeight:"1.5",color:"#9e9a8a",margin:"16px 0 0"});painel.append(nota);
+  overlay.append(painel);document.body.append(overlay);
+  const limpar=()=>{overlay.remove();setTimeout(()=>urls.forEach(URL.revokeObjectURL),60000);};
+  fechar.addEventListener("click",limpar);
+  overlay.addEventListener("click",e=>{if(e.target===overlay)limpar();});
+  document.addEventListener("keydown",function esc(e){if(e.key==="Escape" && document.getElementById("quadro-png-modal")){limpar();document.removeEventListener("keydown",esc);}});
 }
 
 function botaoExportarQuadroMembros(){
@@ -2728,7 +2748,7 @@ function botaoExportarQuadroMembros(){
     catch(erro){console.error("Falha ao exportar Quadro de Membros:",erro);alert(erro?.message || "Não foi possível gerar a imagem do Quadro de Membros.");}
     finally{b.disabled=false;b.textContent=original;}
   },"pri quadro-exportar");
-  b.title="Exportar todos os membros e informações públicas do quadro em uma imagem PNG profissional.";
+  b.title="Gerar páginas PNG em alta resolução, organizadas por categoria, para leitura direta no Discord.";
   return b;
 }
 
