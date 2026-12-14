@@ -1937,6 +1937,13 @@ function formulario(){
     for(const i of etapas){ const erro = faltando(a,i); if(erro){ a.etapa = i; desenhar(); return alert(erro); } }
     ev.target.disabled = true;
     const {etapa, ...v} = a;
+    // Revalida o vínculo no momento do envio. Isso cobre nome digitado manualmente,
+    // seleção por datalist e registros criados antes do vínculo estável.
+    const estagiarioVinculado = resolverEstagiarioDoPTR(v);
+    if(estagiarioVinculado){
+      v.estagiarioId = estagiarioVinculado.id;
+      if(!String(v.estId || "").trim()) v.estId = estagiarioVinculado.numero || estagiarioVinculado.cpf || "";
+    }
     if(!admin && membroAprovado && acessoMembro && v.foiAvaliado === "Sim"){
       v.avPatente = acessoMembro.patente || "";
       v.avNome = acessoMembro.nome || "";
@@ -2005,19 +2012,47 @@ const diasEntre = (data, fim = hoje()) => {
 const dataMaisRecente = registros => registros.map(x => x.data).filter(Boolean).sort().at(-1) || "";
 const registroFoiAvaliado = r => r.foiAvaliado ? r.foiAvaliado === "Sim" : (typeof r.media === "number" || media(r.notas) !== null);
 const mediaRegistro = r => typeof r.media === "number" ? r.media : media(r.notas);
+function resolverEstagiarioDoPTR(r, todos = estagiarios()){
+  const idVinculo = String(r?.estagiarioId || "").trim();
+  if(idVinculo){
+    // O vínculo estável continua sendo a primeira fonte de verdade.
+    const porChave = todos.find(x => String(x.id) === idVinculo);
+    if(porChave) return porChave;
+    // Algumas versões antigas gravavam o ID do membro do Quadro, não a chave
+    // do cadastro de estágio. Recupera o vínculo quando ele ainda existe.
+    const membro = membros().find(x => String(x.id) === idVinculo);
+    if(membro?.estagiarioId){
+      const peloMembro = todos.find(x => String(x.id) === String(membro.estagiarioId));
+      if(peloMembro) return peloMembro;
+    }
+    // Se a chave guardada não existe mais (cadastro recriado/migrado), tenta
+    // recuperar pelo número/ID antigo e, por último, pelo nome sem acentos.
+  }
+
+  const idsRegistro = [r?.estagiarioNumero, r?.estId, r?.passaporte, r?.cpf, r?.idJogador]
+    .map(chaveUnica).filter(Boolean);
+  if(idsRegistro.length){
+    const porIdentificador = todos.filter(x => [x.numero, x.cpf]
+      .map(chaveUnica).filter(Boolean).some(id => idsRegistro.includes(id)));
+    if(porIdentificador.length === 1) return porIdentificador[0];
+    if(porIdentificador.length > 1){
+      const nomeRegistro = normCadastro(r?.estagiario);
+      const porIdENome = nomeRegistro ? porIdentificador.filter(x => normCadastro(x.nome) === nomeRegistro) : [];
+      return porIdENome.length === 1 ? porIdENome[0] : null;
+    }
+  }
+
+  const nomeRegistro = normCadastro(r?.estagiario);
+  if(nomeRegistro){
+    const porNome = todos.filter(x => normCadastro(x.nome) === nomeRegistro);
+    if(porNome.length === 1) return porNome[0];
+  }
+  return null;
+}
 function registrosDoEstagiario(p){
   const todos = estagiarios();
-  return avaliacoes().filter(r => {
-    if(r.estagiarioId) return r.estagiarioId === p.id;
-    const identificador = chaveUnica(r.estId);
-    if(identificador){
-      const matches = todos.filter(x => identificador === chaveUnica(x.numero) || identificador === chaveUnica(x.cpf));
-      if(matches.length === 1) return matches[0].id === p.id;
-      if(matches.length > 1) return false;
-    }
-    const nomes = todos.filter(x => norm(x.nome) === norm(r.estagiario));
-    return nomes.length === 1 && nomes[0].id === p.id;
-  }).sort((a,b) => String(a.data || "").localeCompare(String(b.data || "")) || (a.criado||0)-(b.criado||0));
+  return avaliacoes().filter(r => resolverEstagiarioDoPTR(r, todos)?.id === p.id)
+    .sort((a,b) => String(a.data || "").localeCompare(String(b.data || "")) || (a.criado||0)-(b.criado||0));
 }
 function estatisticasEstagiario(p){
   const ptrs = registrosDoEstagiario(p);
