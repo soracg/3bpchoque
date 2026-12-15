@@ -2120,18 +2120,20 @@ function membroPorNomeDiscordRSO(valor){
 }
 function categoriaApreensaoDiscordRSO(nome){
   const n = normalizarRSO(nome).replace(/[^a-z0-9 ]/g," ").replace(/\s+/g," ").trim();
-  if(/(^| )c4($| )/.test(n)) return "c4";
-  if(n.includes("lockpick")) return "lockpick";
+  const compacto = n.replace(/\s+/g,"");
+  if(/(^| )c4($| )/.test(n) || /(^| )bombas?($| )/.test(n)) return "c4";
+  if(compacto.includes("lockpick")) return "lockpick";
   if(n.includes("chave mestra") || n.includes("chave mestre")) return "chaveMestra";
   if(n.includes("dinheiro sujo")) return "dinheiroSujo";
-  if(n.includes("pistola") || n.includes("glock") || n.includes("fiveseven") || n.includes("five seven") || n.includes("five-seven")) return "pistola";
+  if(n.includes("pistola") || /(^| )(taurus|apx|glock)($| )/.test(n) || compacto.includes("fiveseven") || n.includes("five seven")) return "pistola";
   if(n.includes("submetralhadora") || n.includes("sub metralhadora") || n === "smg" || n.includes(" mp5")) return "subMetralhadora";
   if(n.includes("rifle") || n.includes("carabina") || n.includes("ak47") || n.includes("ak 47") || n.includes("m4a1")) return "rifle";
   if(n.includes("item mobiliario") || n.includes("itens mobiliarios") || n.includes("item roubado de casa") || n.includes("itens roubados de casa")) return "itensMobiliarios";
   return "";
 }
 function interpretarApreensoesDiscordRSO(texto){
-  const bruto = String(texto || "").replace(/\s+/g," ").trim();
+  const detalhamento = String(texto || "").replace(/\s+/g," ").trim();
+  const bruto = detalhamento.replace(/\b(?:pistolas?|bombas?|armas?\s+de\s+fogo)\s*:/gi," ").replace(/\s+/g," ").trim();
   const itensApreendidos = {};
   const encontrados = [];
   const re = /(\d+)\s*[x×]\s*(.*?)(?=(?:\s+\d+\s*[x×]\s*)|$)/gi;
@@ -2144,7 +2146,7 @@ function interpretarApreensoesDiscordRSO(texto){
     const chave = categoriaApreensaoDiscordRSO(nome);
     if(chave) itensApreendidos[chave] = Math.min(999999, (itensApreendidos[chave] || 0) + quantidade);
   }
-  return {itensApreendidos,detalhamento:bruto,encontrados};
+  return {itensApreendidos,detalhamento,encontrados};
 }
 function interpretarRSODoDiscord(texto){
   const {campos,data} = extrairCamposDiscordRSO(texto);
