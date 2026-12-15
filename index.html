@@ -718,6 +718,15 @@ button.perigo{color:#ff8080;border-color:#6a1e1e}
 .rso-import-avisos strong{color:var(--gold)}
 .rso-import-avisos ul{margin:8px 0 0 18px;color:var(--text);font-size:13px}
 .rso-import-avisos li{margin:4px 0}
+.rso-import-sugestoes{border-color:rgba(252,196,12,.5);background:linear-gradient(145deg,rgba(55,43,12,.35),rgba(15,13,9,.98));margin:10px 0}
+.rso-import-sugestoes>strong{display:block;color:var(--gold);font:600 16px Oswald,sans-serif;text-transform:uppercase;letter-spacing:.8px}
+.rso-sugestao-campo{padding:10px 0;border-top:1px solid var(--line)}
+.rso-sugestao-original{font-size:13px;color:var(--dim);margin-bottom:7px;overflow-wrap:anywhere}
+.rso-sugestao-item{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 10px;margin:6px 0;background:rgba(252,196,12,.045);border:1px solid var(--line);border-radius:4px}
+.rso-sugestao-info{display:flex;flex-direction:column;gap:3px;min-width:0}
+.rso-sugestao-info strong{color:var(--text);overflow-wrap:anywhere}
+.rso-sugestao-item button{flex:none}
+@media(max-width:600px){.rso-sugestao-item{align-items:stretch;flex-direction:column}.rso-sugestao-item button{width:100%}}
 .rso-acoes-iniciais{align-items:center}
 .rso-apreensao-detalhe{margin-top:8px;padding-top:8px;border-top:1px solid var(--line);color:var(--dim)}
 
@@ -2034,7 +2043,7 @@ function telaEstagio(){
 // ---------- cadastro e controle individual dos estagiários ----------
 let estagiariosOnline = {}, erroEstagiarios = false;
 let rsoOnline = {}, erroRso = false, rsoDraft = null, rsoEnviado = false, buscaRso = "", filtroRso = "";
-let rsoImportAberto = false, rsoTextoImportado = "", rsoImportAvisos = [];
+let rsoImportAberto = false, rsoTextoImportado = "", rsoImportAvisos = [], rsoImportSugestoes = {};
 let secaoControleRso = "relatorios", buscaBauIllicitos = "";
 let mesFechamentoBau = String(new Date().getMonth()+1).padStart(2,"0"), anoFechamentoBau = String(new Date().getFullYear());
 const ITENS_APREENSAO_RSO = [
@@ -2102,21 +2111,114 @@ function combinarDataHoraRSO(dataISO, hora, diaExtra = false){
   const pad = n => String(n).padStart(2,"0");
   return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${hora}`;
 }
-function membroPorNomeDiscordRSO(valor){
-  const alvo = normalizarRSO(valor);
-  if(!alvo || alvo === "n/a" || alvo === "na") return {membro:null,ambiguidade:false};
-  let candidatos = membros().filter(m => {
-    const nome = normalizarRSO(m.nome);
-    return nome && (alvo === nome || alvo.endsWith(" " + nome) || alvo.includes(nome));
-  });
-  if(candidatos.length > 1){
-    const comPatente = candidatos.filter(m => {
-      const p = normalizarRSO(m.patente);
-      return p && alvo.startsWith(p + " ");
-    });
-    if(comPatente.length) candidatos = comPatente;
+const ROTULOS_MEMBROS_RSO = {responsavel:"Responsável pela viatura",motorista:"Motorista",chefeBarca:"Chefe de barca",terceiroHomem:"3º homem",quartoHomem:"4º homem",quintoHomem:"5º homem"};
+function normalizarNomeBuscaRSO(valor){
+  return normalizarRSO(valor)
+    .replace(/\([^)]*\)/g," ")
+    .replace(/\b(?:pmesp|pm|policia militar|policia|militar)\b/g," ")
+    .replace(/\b(?:[1-9]\s*(?:º|°|o)?\s*)?(?:soldado|sd|cabo|cb|sargento|sgt|tenente|ten|subtenente|subten|capitao|cap|major|maj|coronel|cel|aspirante|asp|aluno)\b/g," ")
+    .replace(/[^a-z0-9\s]/g," ").replace(/\s+/g," ").trim();
+}
+function distanciaEdicaoRSO(a,b){
+  a=String(a||""); b=String(b||"");
+  if(a===b) return 0;
+  if(!a.length) return b.length;
+  if(!b.length) return a.length;
+  let anterior=Array.from({length:b.length+1},(_,i)=>i);
+  for(let i=1;i<=a.length;i++){
+    const atual=[i];
+    for(let j=1;j<=b.length;j++){
+      const custo=a[i-1]===b[j-1]?0:1;
+      atual[j]=Math.min(atual[j-1]+1,anterior[j]+1,anterior[j-1]+custo);
+    }
+    anterior=atual;
   }
-  return {membro:candidatos.length === 1 ? candidatos[0] : null,ambiguidade:candidatos.length > 1};
+  return anterior[b.length];
+}
+function similaridadeNomeRSO(entrada,nome){
+  const a=normalizarNomeBuscaRSO(entrada), b=normalizarNomeBuscaRSO(nome);
+  if(!a || !b) return 0;
+  const ca=a.replace(/\s/g,""), cb=b.replace(/\s/g,"");
+  const total=Math.max(ca.length,cb.length);
+  const scoreCompacto=total ? 1-distanciaEdicaoRSO(ca,cb)/total : 0;
+  const ta=a.split(" ").filter(Boolean), tb=b.split(" ").filter(Boolean);
+  let scoreTokens=0;
+  if(ta.length && tb.length){
+    scoreTokens=ta.reduce((s,t)=>s+Math.max(...tb.map(u=>{
+      const n=Math.max(t.length,u.length);
+      return n ? 1-distanciaEdicaoRSO(t,u)/n : 1;
+    })),0)/ta.length;
+  }
+  return Math.max(scoreCompacto,scoreTokens*0.96);
+}
+function membroPorNomeDiscordRSO(valor){
+  const alvo=normalizarNomeBuscaRSO(valor);
+  if(!alvo || alvo==="n/a" || alvo==="na") return {membro:null,ambiguidade:false,sugestoes:[]};
+  const base=membros();
+  const idInformado=String(valor||"").match(/\b\d{2,}\b/)?.[0] || "";
+  if(idInformado){
+    const porId=base.filter(m=>String(m.rg||m.passaporte||"").trim()===idInformado);
+    if(porId.length===1) return {membro:porId[0],ambiguidade:false,sugestoes:[]};
+    if(porId.length>1) return {membro:null,ambiguidade:true,sugestoes:porId.slice(0,3).map(m=>({membro:m,score:1}))};
+  }
+  const alvoCompacto=alvo.replace(/\s/g,"");
+  const exatos=base.filter(m=>{
+    const nome=normalizarNomeBuscaRSO(m.nome).replace(/\s/g,"");
+    return nome && nome===alvoCompacto;
+  });
+  if(exatos.length===1) return {membro:exatos[0],ambiguidade:false,sugestoes:[]};
+  if(exatos.length>1) return {membro:null,ambiguidade:true,sugestoes:exatos.slice(0,3).map(m=>({membro:m,score:1}))};
+  const aproximados=base.map(m=>({membro:m,score:similaridadeNomeRSO(valor,m.nome)}))
+    .filter(x=>x.score>=0.70)
+    .sort((a,b)=>b.score-a.score || String(a.membro.nome||"").localeCompare(String(b.membro.nome||"")));
+  return {membro:null,ambiguidade:false,sugestoes:aproximados.slice(0,3)};
+}
+function limparAvisoImportacaoRSO(chave, raiz){
+  delete rsoImportSugestoes[chave];
+  const rotulo=ROTULOS_MEMBROS_RSO[chave] || "";
+  rsoImportAvisos=rsoImportAvisos.filter(a=>!rotulo || !String(a).startsWith(rotulo+" (“"));
+  const avisos=raiz?.querySelector(".rso-import-avisos");
+  if(avisos){
+    avisos.querySelectorAll("li").forEach(li=>{if(li.dataset.rsoChave===chave) li.remove();});
+    if(!avisos.querySelector("li")) avisos.remove();
+  }
+  const sugestoes=raiz?.querySelector(".rso-import-sugestoes");
+  if(sugestoes){
+    sugestoes.querySelectorAll("[data-rso-sugestao]").forEach(bloco=>{if(bloco.dataset.rsoSugestao===chave) bloco.remove();});
+    if(!sugestoes.querySelector("[data-rso-sugestao]")) sugestoes.remove();
+  }
+}
+function painelSugestoesMembrosRSO(){
+  const entradas=Object.entries(rsoImportSugestoes).filter(([,v])=>v && v.candidatos?.length);
+  if(!entradas.length) return null;
+  return el("div",{className:"card rso-import-sugestoes"},
+    el("strong",{textContent:"Sugestões de identificação"}),
+    el("p",{className:"est-hint",textContent:"O nome não coincidiu exatamente. Confira o ID e a patente e selecione a pessoa correta. O sistema não vincula nomes aproximados sem sua confirmação."}),
+    ...entradas.map(([chave,v])=>{
+      const bloco=el("div",{className:"rso-sugestao-campo"});
+      bloco.dataset.rsoSugestao=chave;
+      bloco.append(el("div",{className:"rso-sugestao-original",textContent:`${ROTULOS_MEMBROS_RSO[chave]}: “${v.valor}”`}));
+      for(const item of v.candidatos){
+        const m=item.membro;
+        bloco.append(el("div",{className:"rso-sugestao-item"},
+          el("div",{className:"rso-sugestao-info"},
+            el("strong",{textContent:`Você quis dizer ${m.nome}?`}),
+            el("span",{className:"meta",textContent:`${m.patente || "Sem patente"} · ID ${m.rg || "não informado"} · ${Math.round(item.score*100)}% de semelhança`})),
+          botao("Selecionar membro",ev=>{
+            const form=ev.currentTarget.closest("form");
+            const select=form?.querySelector(`[name="${chave}"]`);
+            if(!select) return alert("Não encontrei o campo correspondente. Selecione o membro manualmente.");
+            rsoDraft[chave]=String(m.id);
+            select.value=String(m.id);
+            const nota=select.closest(".rso-participante")?.querySelector(".rso-patente");
+            if(nota) nota.textContent="Patente: "+(m.patente || "Sem patente");
+            limparAvisoImportacaoRSO(chave,form);
+          },"pri")
+        ));
+      }
+      return bloco;
+    })
+  );
 }
 function categoriaApreensaoDiscordRSO(nome){
   const n = normalizarRSO(nome).replace(/[^a-z0-9 ]/g," ").replace(/\s+/g," ").trim();
@@ -2159,7 +2261,8 @@ function interpretarRSODoDiscord(texto){
   if(!inicio) avisos.push("Horário de início não identificado. Confira o campo Início.");
   if(!final) avisos.push("Horário final não identificado. Confira o campo Final.");
   const draft = {responsavel:"",prefixo:String(campos.prefixo || "").trim(),inicio,final,motorista:"",chefeBarca:"",terceiroHomem:"",quartoHomem:"N/A",quintoHomem:"N/A",itensApreendidos:{},detalhamentoApreensoes:String(campos.apreensoes || "").trim(),prisoes:String(campos.prisoes || "").trim() || "Nenhuma",assina:String(campos.assina || "").replace(/^@?\s*\[[^\]]*\]\s*/,"").replace(/^@/,"").trim()};
-  const rotulos = {responsavel:"Responsável pela viatura",motorista:"Motorista",chefeBarca:"Chefe de barca",terceiroHomem:"3º homem",quartoHomem:"4º homem",quintoHomem:"5º homem"};
+  const sugestoes = {};
+  const rotulos = ROTULOS_MEMBROS_RSO;
   for(const chave of Object.keys(rotulos)){
     const valor = String(campos[chave] || "").trim();
     if(!valor){
@@ -2170,7 +2273,10 @@ function interpretarRSODoDiscord(texto){
     if(POSICOES_RSO_NA.includes(chave) && /^n\/?a$/i.test(valor)){ draft[chave] = "N/A"; continue; }
     const resultado = membroPorNomeDiscordRSO(valor);
     if(resultado.membro) draft[chave] = resultado.membro.id;
-    else avisos.push(`${rotulos[chave]} (“${valor}”) ${resultado.ambiguidade ? "corresponde a mais de um membro" : "não foi localizado no Quadro de Membros"}. Selecione manualmente.`);
+    else {
+      if(resultado.sugestoes?.length) sugestoes[chave] = {valor, candidatos:resultado.sugestoes};
+      avisos.push(`${rotulos[chave]} (“${valor}”) ${resultado.ambiguidade ? "corresponde a mais de um membro" : resultado.sugestoes?.length ? "não teve correspondência exata. Confira as sugestões abaixo" : "não foi localizado no Quadro de Membros"}. ${resultado.sugestoes?.length ? "Confirme a pessoa correta antes de enviar." : "Selecione manualmente."}`);
+    }
   }
   if(!draft.prefixo) avisos.push("Prefixo da viatura não identificado.");
   if(!String(campos.prisoes || "").trim()) avisos.push("O campo Prisões não veio preenchido; deixei “Nenhuma” como padrão. Confira antes de enviar.");
@@ -2178,7 +2284,7 @@ function interpretarRSODoDiscord(texto){
   draft.itensApreendidos = apreensoes.itensApreendidos;
   if(!apreensoes.detalhamento) avisos.push("Nenhuma apreensão foi identificada. Confira se o RSO informa “Nenhuma” ou se faltou o campo.");
   if(!draft.assina) avisos.push("Assina não identificado; o campo ficará em branco.");
-  return {draft,avisos,campos};
+  return {draft,avisos,campos,sugestoes};
 }
 function painelImportarRSODiscord(){
   const entrada = el("textarea",{rows:9,maxLength:12000,placeholder:"Cole aqui o RSO completo copiado do Discord...",value:rsoTextoImportado,oninput:e=>{rsoTextoImportado=e.target.value;}});
@@ -2193,6 +2299,7 @@ function painelImportarRSODiscord(){
         const resultado = interpretarRSODoDiscord(rsoTextoImportado);
         rsoDraft = resultado.draft;
         rsoImportAvisos = resultado.avisos;
+        rsoImportSugestoes = resultado.sugestoes || {};
         rsoImportAberto = false;
         rsoEnviado = false;
         desenhar();
@@ -2552,6 +2659,7 @@ function campoMembroRSO(rotuloCampo, chave, rascunho, aceitaNA = false){
   const patente = el("div",{className:"meta rso-patente",textContent:select.value === "N/A" ? mensagemNA : "Patente: " + (membros().find(m => m.id === select.value)?.patente || "aguardando seleção")});
   select.onchange = () => {
     rascunho[chave] = select.value;
+    limparAvisoImportacaoRSO(chave,select.closest("form"));
     const m = membros().find(x => x.id === select.value);
     patente.textContent = select.value === "N/A" ? mensagemNA : select.value ? "Patente: " + (m?.patente || "aguardando seleção") : "Campo opcional — nenhum integrante selecionado.";
   };
@@ -2621,6 +2729,7 @@ function formularioRSO(){
     if(await salvar("rso/"+id,registro)){
       rsoDraft = null;
       rsoImportAvisos = [];
+      rsoImportSugestoes = {};
       rsoTextoImportado = "";
       rsoEnviado = true;
       desenhar();
@@ -2628,7 +2737,13 @@ function formularioRSO(){
   }},
     titulo("Preenchimento do RSO"),
     el("p",{className:"est-hint",textContent:"Preencha os dados da equipe, da viatura e do patrulhamento. Os participantes e suas patentes são carregados automaticamente do Quadro de membros. Os campos 4º e 5º homem são opcionais; deixe em branco ou selecione N/A quando não houver esses integrantes. As quantidades padronizadas são opcionais; use o detalhamento para itens específicos do Discord que não tenham uma categoria própria."}),
-    rsoImportAvisos.length ? el("div",{className:"card rso-import-avisos"},el("strong",{textContent:"Conferência da importação"}),el("ul",{},rsoImportAvisos.map(aviso=>el("li",{textContent:aviso})))) : null,
+    rsoImportAvisos.length ? el("div",{className:"card rso-import-avisos"},el("strong",{textContent:"Conferência da importação"}),el("ul",{},rsoImportAvisos.map(aviso=>{
+      const li=el("li",{textContent:aviso});
+      const chave=Object.keys(ROTULOS_MEMBROS_RSO).find(k=>String(aviso).startsWith(ROTULOS_MEMBROS_RSO[k]+" (“"));
+      if(chave) li.dataset.rsoChave=chave;
+      return li;
+    }))) : null,
+    painelSugestoesMembrosRSO(),
     semMembros ? vazio("Não há membros cadastrados no Quadro de membros. O envio de RSO ficará disponível após o cadastro dos membros.") : null,
     el("div",{className:"rso-grid"},
       campoMembroRSO("Responsável pela viatura","responsavel",d),
@@ -2655,7 +2770,7 @@ function formularioRSO(){
       rotulo("Assina (opcional)",el("input",{name:"assina",maxLength:160,value:d.assina || "",placeholder:"Ex.: Marco Cunha | 4646"}))
     ),
     el("div",{className:"acoes"},
-      botao("Cancelar",() => { rsoDraft = null; rsoImportAvisos = []; desenhar(); }),
+      botao("Cancelar",() => { rsoDraft = null; rsoImportAvisos = []; rsoImportSugestoes = {}; desenhar(); }),
       el("button",{type:"submit",className:"pri",disabled:semMembros,textContent:"Enviar RSO"}))
   );
 }
@@ -2668,7 +2783,7 @@ function telaRSO(){
     !rsoDraft ? el("div",{},
       el("div",{className:"acoes rso-acoes-iniciais"},
         botao("Enviar RSO manualmente",() => {
-          rsoEnviado = false; rsoImportAberto = false; rsoImportAvisos = [];
+          rsoEnviado = false; rsoImportAberto = false; rsoImportAvisos = []; rsoImportSugestoes = {};
           rsoDraft = {responsavel:"",prefixo:"",inicio:"",final:"",motorista:"",chefeBarca:"",terceiroHomem:"",quartoHomem:"",quintoHomem:"",itensApreendidos:{},detalhamentoApreensoes:"",prisoes:"",assina:""};
           desenhar();
         },"pri"),
