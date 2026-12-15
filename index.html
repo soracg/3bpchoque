@@ -1205,6 +1205,31 @@ button.quadro-exportar:disabled{opacity:.65;cursor:progress;transform:none}
 .exclusao-toast span{font-size:14px;line-height:1.4}
 .exclusao-toast .acoes{margin:4px 0 0}
 @media(max-width:700px){.exclusao-toast{top:8px;right:8px;width:calc(100vw - 16px)}}
+
+/* edital público e inscrição */
+.edital-hero{position:relative;overflow:hidden;padding:clamp(20px,4vw,34px);border:1px solid rgba(252,196,12,.24);background:linear-gradient(135deg,rgba(252,196,12,.10),rgba(17,15,10,.96) 48%,rgba(7,7,7,.98));box-shadow:0 18px 48px rgba(0,0,0,.34)}
+.edital-kicker{display:inline-flex;align-items:center;gap:8px;color:var(--gold);font:600 11px 'Share Tech Mono',monospace;letter-spacing:2px;text-transform:uppercase}
+.edital-hero h3{font:700 clamp(24px,4vw,34px) Oswald,sans-serif;letter-spacing:2px;text-transform:uppercase;margin:8px 0;color:#f4eee0}
+.edital-hero p{max-width:760px;color:#b9b2a4;font-size:16px}
+.edital-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:16px}
+.edital-form .edital-bloco{grid-column:1/-1;border:1px solid rgba(252,196,12,.22);border-radius:5px;padding:16px;background:linear-gradient(145deg,rgba(252,196,12,.045),rgba(255,255,255,.012))}
+.edital-bloco h3{font:600 17px Oswald,sans-serif;letter-spacing:2px;color:var(--gold);text-transform:uppercase;margin-bottom:4px}
+.edital-bloco p{font-size:13px;color:var(--dim);margin-bottom:12px}
+.edital-form .rotulo{min-width:0;margin:0}
+.edital-form .rotulo input,.edital-form .rotulo textarea{width:100%;min-width:0}
+.edital-form .rotulo textarea{min-height:104px}
+.edital-form .edital-largo{grid-column:1/-1}
+.edital-form .edital-acoes{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
+.edital-sucesso{border-color:rgba(111,208,140,.42);background:linear-gradient(145deg,rgba(22,70,42,.24),rgba(12,12,10,.96))}
+.edital-status{display:inline-flex;padding:4px 9px;border:1px solid var(--line);border-radius:3px;color:var(--gold);font:600 11px 'Share Tech Mono',monospace;text-transform:uppercase;letter-spacing:1px}
+.edital-candidato{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0}
+.edital-dados{border:1px solid var(--line);border-radius:4px;padding:12px;background:rgba(255,255,255,.018);min-width:0}
+.edital-dados h4{font:600 14px Oswald,sans-serif;letter-spacing:1.5px;color:var(--gold);margin-bottom:7px}
+.edital-dados p{font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere;margin:4px 0;color:var(--text)}
+.edital-dados b{color:#b8ad91;font-weight:600}
+.edital-honeypot{position:absolute!important;left:-10000px!important;width:1px!important;height:1px!important;opacity:0!important;pointer-events:none!important}
+@media(max-width:700px){.edital-form,.edital-candidato{grid-template-columns:1fr}.edital-form .edital-acoes{display:grid;grid-template-columns:1fr}.edital-form .edital-acoes button{width:100%}}
+
 </style>
 <script>try{document.documentElement.classList.add(sessionStorage.getItem("bpchoque_splash")?"sem-splash":"trava")}catch(e){document.documentElement.classList.add("trava")}</script>
 </head>
@@ -1256,7 +1281,7 @@ const PADRAO = {
   patentes:["Coronel","Tenente-Coronel","Major","Capitão","1º Tenente","2º Tenente","Aspirante a Oficial","Subtenente","1º Sargento","2º Sargento","3º Sargento","Cabo","Soldado de 1ª Classe","Soldado de 2ª Classe"],
   regulamento:"MODELO — edite no administrativo.\n\n1. Respeite a hierarquia e os demais jogadores.\n2. Cumpra as regras do servidor.\n3. Avise o comando em caso de ausência prolongada.\n4. Use a comunicação por rádio com objetividade."
 };
-const ABAS = {avisos:"Avisos",membros:"Quadro de membros",hierarquia:"Hierarquia",rso:"RSO",avaliar:"Avaliar estagiário",regulamento:"Regulamento",informacoes:"Informações",estagio:"Estágio",estagiarios:"Estagiários",controleEstagio:"Controle de Estágio",controleRso:"Controle de RSO",baixa:"Baixa",admin:"Administrativo",autorizacoesExclusao:"Autorizações de Exclusão"};
+const ABAS = {avisos:"Avisos",membros:"Quadro de membros",hierarquia:"Hierarquia",rso:"RSO",avaliar:"Avaliar estagiário",regulamento:"Regulamento",edital:"Edital",informacoes:"Informações",estagio:"Estágio",estagiarios:"Estagiários",controleEstagio:"Controle de Estágio",controleRso:"Controle de RSO",baixa:"Baixa",admin:"Administrativo",autorizacoesExclusao:"Autorizações de Exclusão"};
 const DEMO_LOGIN = {email:"admin@demo.com", senha:"choque123"};
 // Somente estas duas contas podem autorizar exclusões definitivas no Firebase.
 const UID_AUTORIZADORES_EXCLUSAO = new Set([
@@ -1362,6 +1387,8 @@ let dados = structuredClone(PADRAO), aba = "avisos", admin = false, usuario = nu
 let membroAprovado = false, acessoMembro = null, solicitacaoMembro = null;
 let solicitacoesOnline = {}, erroSolicitacoes = false, filtroSolicitacoes = "Pendente";
 let solicitacoesExclusaoOnline = {}, refSolicitacoesExclusao = null, primeiraLeituraExclusoes = true, erroSolicitacoesExclusao = false;
+let inscricoesEditalOnline = {}, erroInscricoesEdital = false, filtroInscricoesEdital = "Recebida", refInscricoesEdital = null, primeiraLeituraEdital = true;
+let mostrarFormularioEdital = false, editalInscricaoEnviada = false, ultimoProtocoloEdital = "";
 let refMeuAcesso = null, refMeuPedido = null, sincronizarAcessoMembro = null, sincronizarTodasPermissoes = null;
 let gravar, entrar, sair, enviarSolicitacaoCadastro, aprovarSolicitacaoCadastro, recusarSolicitacaoCadastro, liberarReenvioCadastro, atualizarStatusMembro; 
 
@@ -3996,6 +4023,148 @@ function telaSolicitacoesCadastro(){
 }
 
 
+
+function notificarNovaInscricaoEdital(inscricao){
+  document.getElementById("aviso-edital-toast")?.remove();
+  const nome = inscricao?.ic?.nome || "Nova inscrição";
+  const toast = el("div",{id:"aviso-edital-toast",className:"exclusao-toast",role:"status"},
+    el("strong",{textContent:"Nova inscrição recebida no Edital"}),
+    el("span",{textContent:`${nome} · ${inscricao?.ic?.batalhaoOrigem || "Origem não informada"}`}),
+    botao("Analisar inscrição",() => {toast.remove();secao="Inscrições do Edital";ir("admin");}),
+    botao("Fechar",() => toast.remove()));
+  document.body.append(toast);
+  setTimeout(() => toast.remove(),18000);
+  if("Notification" in window && Notification.permission === "granted"){
+    try { new Notification("1º BPChq ROTA · Nova inscrição",{body:`${nome} enviou uma inscrição pelo Edital.`}); } catch(e){}
+  }
+}
+async function salvarNovaInscricaoEdital(registro){
+  if(DEMO){
+    const id = novoId();
+    inscricoesEditalOnline[id] = {...registro,id};
+    try { localStorage.setItem("bpchoque_edital_demo",JSON.stringify(inscricoesEditalOnline)); } catch(e){}
+    return id;
+  }
+  const ref = firebase.database().ref("editalInscricoes").push();
+  await ref.set(registro);
+  return ref.key;
+}
+async function atualizarInscricaoEdital(id,alteracoes){
+  if(!admin) throw new Error("Somente administradores podem atualizar inscrições.");
+  if(DEMO){
+    if(!inscricoesEditalOnline[id]) throw new Error("Inscrição não encontrada.");
+    inscricoesEditalOnline[id] = {...inscricoesEditalOnline[id],...alteracoes};
+    try { localStorage.setItem("bpchoque_edital_demo",JSON.stringify(inscricoesEditalOnline)); } catch(e){}
+    desenhar();
+    return;
+  }
+  await firebase.database().ref("editalInscricoes/"+id).update(alteracoes);
+  registrarLog({categoria:"SISTEMA",acao:"ALTEROU CONFIGURAÇÃO",caminho:"editalInscricoes/"+id,
+    descricao:`Atualizou a inscrição do Edital de ${alteracoes.status || "candidato"}.`}).catch(()=>{});
+}
+function telaEdital(){
+  if(editalInscricaoEnviada) return [
+    titulo("Edital de ingresso"),
+    el("section",{className:"card edital-sucesso"},
+      el("span",{className:"edital-status",textContent:"Inscrição recebida"}),
+      el("h3",{textContent:"Sua inscrição foi enviada."}),
+      el("p",{textContent:"As informações foram encaminhadas à Administração do 1º BPChq ROTA para análise. Guarde o número de protocolo abaixo."}),
+      el("p",{className:"mono",textContent:"PROTOCOLO · "+ultimoProtocoloEdital}),
+      el("div",{className:"acoes"},botao("Enviar outra inscrição",()=>{editalInscricaoEnviada=false;ultimoProtocoloEdital="";mostrarFormularioEdital=false;desenhar();}),botao("Voltar ao início",()=>ir("avisos"),"pri")))
+  ];
+  const conteudo = [
+    titulo("Edital"),
+    el("section",{className:"card edital-hero"},
+      el("span",{className:"edital-kicker",textContent:"1º BPChq ROTA · Processo seletivo"}),
+      el("h3",{textContent:"Edital de ingresso"}),
+      el("p",{textContent:"Preencha a inscrição com informações verdadeiras e completas. Os dados OOC são utilizados exclusivamente para a avaliação administrativa da candidatura e não serão exibidos publicamente."}),
+      el("div",{className:"acoes"},botao(mostrarFormularioEdital ? "Fechar formulário" : "Enviar inscrição",()=>{mostrarFormularioEdital=!mostrarFormularioEdital;desenhar();},"pri")))
+  ];
+  if(!mostrarFormularioEdital) return conteudo;
+  const form = el("form",{className:"edital-form card",onsubmit:async e=>{
+    e.preventDefault();
+    const fd = new FormData(e.currentTarget);
+    if(String(fd.get("site") || "").trim()) return;
+    const val = n => String(fd.get(n) || "").trim();
+    const idadeReal = Number(val("idadeReal")), idadePersonagem = Number(val("idadePersonagem"));
+    if(!Number.isInteger(idadeReal) || idadeReal < 1 || idadeReal > 110) return alert("Informe uma idade real válida.");
+    if(!Number.isInteger(idadePersonagem) || idadePersonagem < 1 || idadePersonagem > 999) return alert("Informe uma idade válida para o personagem.");
+    const registro = {
+      ooc:{nomeReal:val("nomeReal"),idadeReal,experienciaPolicial:val("experienciaPolicial")},
+      ic:{nome:val("nomeIC"),rg:val("rgIC"),idadePersonagem,cursos:val("cursos"),batalhaoOrigem:val("batalhaoOrigem"),tempoExperiencia:val("tempoExperiencia")},
+      criado:Date.now(),status:"Recebida"
+    };
+    if(Object.values(registro.ooc).some(v=>v==="") || Object.values(registro.ic).some(v=>v==="")) return alert("Preencha todos os campos antes de enviar.");
+    const enviar = e.currentTarget.querySelector('button[type="submit"]');
+    enviar.disabled = true; enviar.textContent = "Enviando inscrição...";
+    try {
+      const protocolo = await salvarNovaInscricaoEdital(registro);
+      ultimoProtocoloEdital = String(protocolo || "").toUpperCase();
+      editalInscricaoEnviada = true; mostrarFormularioEdital = false;
+      alert("Inscrição enviada com sucesso. Guarde o protocolo exibido na tela.");
+      desenhar();
+    } catch(err){
+      enviar.disabled = false; enviar.textContent = "Enviar inscrição";
+      alert("Não foi possível enviar a inscrição: "+(err?.message || err)+". Confira a conexão e as regras do Firebase.");
+    }
+  }},
+    el("section",{className:"edital-bloco"},el("h3",{textContent:"OOC · Fora do personagem"}),el("p",{textContent:"Informações da pessoa que está se candidatando."})),
+    rotulo("Nome e sobrenome na vida real",el("input",{name:"nomeReal",required:true,minLength:3,maxLength:100,placeholder:"Seu nome completo",autocomplete:"name"})),
+    rotulo("Idade real",el("input",{name:"idadeReal",type:"number",required:true,min:1,max:110,step:1,placeholder:"Sua idade"})),
+    rotulo("Quantidade de experiência em Roleplay policial",el("textarea",{name:"experienciaPolicial",required:true,maxLength:500,rows:3,placeholder:"Ex.: 1 ano e 6 meses de experiência em RP policial; informe sua experiência."}),),
+    el("section",{className:"edital-bloco"},el("h3",{textContent:"IC · Dentro do personagem"}),el("p",{textContent:"Informações do personagem dentro da cidade."})),
+    rotulo("Nome e sobrenome",el("input",{name:"nomeIC",required:true,minLength:3,maxLength:100,placeholder:"Nome completo do personagem"})),
+    rotulo("RG (ID na cidade)",el("input",{name:"rgIC",required:true,maxLength:40,placeholder:"ID / Passaporte do personagem"})),
+    rotulo("Idade do personagem",el("input",{name:"idadePersonagem",type:"number",required:true,min:1,max:999,step:1,placeholder:"Idade IC"})),
+    rotulo("Cursos que obtém e foram realizados",el("textarea",{name:"cursos",required:true,maxLength:1500,rows:4,placeholder:"Liste os cursos realizados ou escreva 'Nenhum'."})),
+    rotulo("De qual batalhão está vindo?",el("input",{name:"batalhaoOrigem",required:true,maxLength:120,placeholder:"Batalhão/unidade anterior ou 'Civil'"})),
+    rotulo("Quanto tempo de experiência?",el("textarea",{name:"tempoExperiencia",required:true,maxLength:500,rows:3,placeholder:"Informe seu tempo de experiência dentro da cidade."})),
+    el("input",{name:"site",tabIndex:-1,autocomplete:"off",className:"edital-honeypot",ariaLabel:"Não preencher"}),
+    el("div",{className:"edital-acoes"},botao("Cancelar",()=>{mostrarFormularioEdital=false;desenhar();}),el("button",{type:"submit",className:"pri",textContent:"Enviar inscrição"}))
+  );
+  conteudo.push(form);
+  return conteudo;
+}
+function telaInscricoesEdital(){
+  if(!admin) return [titulo("Inscrições do Edital"),vazio("Acesso restrito à Administração.")];
+  if(erroInscricoesEdital) return [titulo("Inscrições do Edital"),vazio("Não foi possível carregar as inscrições. Confira as regras do Firebase.")];
+  const todos = Object.entries(inscricoesEditalOnline || {}).map(([id,v])=>({id,...(v||{})})).sort((a,b)=>(b.criado||0)-(a.criado||0));
+  const pendentes = todos.filter(x=>x.status === "Recebida" || x.status === "Em análise");
+  const select = el("select",{value:filtroInscricoesEdital,onchange:e=>{filtroInscricoesEdital=e.target.value;desenhar();}},
+    [["Recebida","Recebidas"],["Em análise","Em análise"],["Aprovada","Aprovadas"],["Recusada","Recusadas"],["Todas","Todas"]].map(([v,t])=>el("option",{value:v,textContent:t})));
+  const listaFiltrada = filtroInscricoesEdital === "Todas" ? todos : todos.filter(x=>x.status === filtroInscricoesEdital);
+  const cards = listaFiltrada.map(x=>{
+    const status = el("select",{value:x.status || "Recebida"},["Recebida","Em análise","Aprovada","Recusada"].map(v=>el("option",{value:v,textContent:v})));
+    const obs = el("textarea",{rows:2,maxLength:2000,placeholder:"Observações internas da Administração (não aparecem para o candidato).",value:x.observacoesInternas || ""});
+    return el("article",{className:"card"},
+      el("div",{className:"topo-nota"},el("div",{},el("h3",{textContent:x.ic?.nome || "Candidato sem nome"}),el("p",{className:"meta",textContent:`Protocolo: ${x.id.toUpperCase()} · Recebida em ${x.criado ? new Date(x.criado).toLocaleString("pt-BR") : "data não informada"}`})),el("span",{className:"edital-status",textContent:x.status || "Recebida"})),
+      el("div",{className:"edital-candidato"},
+        el("section",{className:"edital-dados"},el("h4",{textContent:"OOC · Fora do personagem"}),
+          el("p",{},el("b",{textContent:"Nome: "}),x.ooc?.nomeReal || "—"),
+          el("p",{},el("b",{textContent:"Idade real: "}),String(x.ooc?.idadeReal ?? "—")),
+          el("p",{},el("b",{textContent:"Experiência policial: "}),x.ooc?.experienciaPolicial || "—")),
+        el("section",{className:"edital-dados"},el("h4",{textContent:"IC · Dentro do personagem"}),
+          el("p",{},el("b",{textContent:"Nome: "}),x.ic?.nome || "—"),
+          el("p",{},el("b",{textContent:"RG/ID: "}),x.ic?.rg || "—"),
+          el("p",{},el("b",{textContent:"Idade: "}),String(x.ic?.idadePersonagem ?? "—")),
+          el("p",{},el("b",{textContent:"Cursos: "}),x.ic?.cursos || "—"),
+          el("p",{},el("b",{textContent:"Batalhão de origem: "}),x.ic?.batalhaoOrigem || "—"),
+          el("p",{},el("b",{textContent:"Tempo de experiência: "}),x.ic?.tempoExperiencia || "—"))),
+      el("div",{className:"form"},rotulo("Situação da inscrição",status),rotulo("Observações internas",obs)),
+      el("div",{className:"acoes"},botao("Salvar análise",async()=>{
+        status.disabled=true; obs.disabled=true;
+        try { await atualizarInscricaoEdital(x.id,{status:status.value,observacoesInternas:obs.value.trim(),revisadoEm:Date.now(),revisadoPor:autorAtual().nome}); alert("Análise da inscrição atualizada."); }
+        catch(err){status.disabled=false;obs.disabled=false;alert("Não foi possível salvar a análise: "+(err?.message||err));}
+      },"pri"))
+    );
+  });
+  return [titulo("Inscrições do Edital"),
+    el("div",{className:"pills"},el("span",{className:"pill ok"},`${pendentes.length} em andamento`),el("span",{className:"pill"},`${todos.length} inscrição(ões) no total`)),
+    el("div",{className:"filtros"},select),
+    cards.length ? cards : vazio("Não há inscrições neste filtro.")
+  ];
+}
+
 const GRUPOS_ADMIN = [
   {nome:"Efetivo",descricao:"Cadastro, consulta e movimentação dos integrantes da unidade.",itens:[
     {nome:"Quadro de membros",rota:"admin",secao:"Membros"},
@@ -4011,7 +4180,8 @@ const GRUPOS_ADMIN = [
   ]},
   {nome:"Comunicação e acessos",descricao:"Publicações do site e conferência das contas dos membros.",itens:[
     {nome:"Avisos",rota:"admin",secao:"Avisos"},
-    {nome:"Solicitações de Cadastro",rota:"admin",secao:"Solicitações de Cadastro"}
+    {nome:"Solicitações de Cadastro",rota:"admin",secao:"Solicitações de Cadastro"},
+    {nome:"Inscrições do Edital",rota:"admin",secao:"Inscrições do Edital"}
   ]},
   {nome:"Configurações",descricao:"Patentes, regulamento, rodapé e auditoria do sistema.",itens:[
     {nome:"Patentes",rota:"admin",secao:"Patentes"},
@@ -4024,6 +4194,10 @@ const GRUPOS_ADMIN = [
   ]}
 ];
 const gruposAdministrativosVisiveis = () => GRUPOS_ADMIN.filter(g => g.nome !== "Segurança e autorizações" || podeAutorizarExclusoes()).map(g => {
+  if(g.nome === "Comunicação e acessos"){
+    const pendentes = Object.values(inscricoesEditalOnline).filter(x => x?.status === "Recebida" || x?.status === "Em análise").length;
+    return {...g,itens:g.itens.map(item => item.nome === "Inscrições do Edital" ? {...item,nome:pendentes ? `Inscrições do Edital · ${pendentes} em andamento` : item.nome} : item)};
+  }
   if(g.nome !== "Segurança e autorizações") return g;
   const pendentes = Object.values(solicitacoesExclusaoOnline).filter(x => x?.status === "Pendente").length;
   return {...g,itens:g.itens.map(item => ({...item,nome:pendentes ? `${item.nome} · ${pendentes} pendente(s)` : item.nome}))};
@@ -4070,6 +4244,7 @@ const telas = {
   rso: telaRSO,
   controleRso: () => [navegacaoAdministrativa(), telaControleRSO()],
   cadastro: telaCadastro,
+  edital: telaEdital,
   estagio: () => [navegacaoAdministrativa(), telaEstagio()],
   estagiarios: () => [navegacaoAdministrativa(), telaEstagiarios()],
   controleEstagio: () => [navegacaoAdministrativa(), telaControleEstagio()],
@@ -4256,7 +4431,8 @@ const telas = {
       },"pri"))],
       "Rodapé": telaRodape,
       Logs: telaLogs,
-      "Solicitações de Cadastro": telaSolicitacoesCadastro
+      "Solicitações de Cadastro": telaSolicitacoesCadastro,
+      "Inscrições do Edital": telaInscricoesEdital
     };
     return secao === "Painel" ? partes.Painel() : [navegacaoAdministrativa(), partes[secao]()];
   }
@@ -4283,7 +4459,7 @@ function desenhar(){
   s.textContent = usuario ? (admin ? "Sair" : "Minha conta") : "Login";
   s.onclick = () => usuario ? (admin ? sair() : ir("login")) : ir("login");
   const rolagem = document.getElementById("nav").scrollLeft;
-  const publicas = ["avisos","membros","hierarquia","regulamento","informacoes"];
+  const publicas = ["avisos","membros","hierarquia","regulamento","edital","informacoes"];
   document.getElementById("nav").replaceChildren(...Object.entries(ABAS)
     .filter(([k]) => publicas.includes(k) || (k === "rso" && (admin || membroAprovado)) || (k === "avaliar" && podeAvaliar()) || (k === "admin" && admin))
     .map(([k,t]) => botao(t,() => { if(k === "admin") secao = "Painel"; ir(k); }, k === aba || (k === "admin" && abasAdmin.includes(aba)) ? "on" : "")));
@@ -4305,6 +4481,7 @@ async function iniciar(){
   if(DEMO){
     document.getElementById("demo").hidden = false;
     try { Object.assign(dados, JSON.parse(localStorage.getItem("bpchoque_demo")) || {}); } catch(e){}
+    try { inscricoesEditalOnline = JSON.parse(localStorage.getItem("bpchoque_edital_demo")) || {}; } catch(e) { inscricoesEditalOnline = {}; }
     gravar = async (caminho, valor) => {
       const partes = caminho.split("/"), fim = partes.pop();
       let o = dados; for(const p of partes) o = o[p] ??= {};
@@ -4428,9 +4605,10 @@ async function iniciar(){
     if(Object.keys(updates).length) await db.ref().update(updates);
   };
   // as notas de estágio ficam fora da área pública do banco
-  gravar = (caminho, valor) => db.ref((/^(estagio|estagiarios|baixas|rso|memberRequests|memberAccess)\//.test(caminho) ? "" : "bpchoque/")+caminho).set(valor);
+  gravar = (caminho, valor) => db.ref((/^(estagio|estagiarios|baixas|rso|memberRequests|memberAccess|editalInscricoes)\//.test(caminho) ? "" : "bpchoque/")+caminho).set(valor);
   const refNotas = db.ref("estagio"), refBaixas = db.ref("baixas"), refEstagiarios = db.ref("estagiarios"), refRso = db.ref("rso"), refSolicitacoes = db.ref("memberRequests");
   refSolicitacoesExclusao = db.ref("deleteRequests");
+  refInscricoesEdital = db.ref("editalInscricoes");
   const redesenhar = () => {
     const f = document.activeElement;
     if(!(["admin","estagio","estagiarios","controleEstagio","controleRso","rso","avaliar","baixa","cadastro"].includes(aba) && f && /INPUT|TEXTAREA|SELECT/.test(f.tagName))) desenhar();
@@ -4442,8 +4620,9 @@ async function iniciar(){
     redesenhar(); splashSinal("dados");
   }, () => falha());
   firebase.auth().onAuthStateChanged(async u => {
-    refMeuAcesso?.off(); refMeuPedido?.off(); refSolicitacoesExclusao?.off(); refMeuAcesso = refMeuPedido = null;
+    refMeuAcesso?.off(); refMeuPedido?.off(); refSolicitacoesExclusao?.off(); refInscricoesEdital?.off(); refMeuAcesso = refMeuPedido = null;
     usuario = u; admin = false; membroAprovado = false; acessoMembro = null; solicitacaoMembro = null;
+    inscricoesEditalOnline = {}; primeiraLeituraEdital = true; erroInscricoesEdital = false;
     solicitacoesExclusaoOnline = {}; primeiraLeituraExclusoes = true; erroSolicitacoesExclusao = false;
     if(u) try { admin = (await db.ref("admins/"+u.uid).once("value")).val() === true || UID_AUTORIZADORES_EXCLUSAO.has(u.uid); } catch(e){ admin = UID_AUTORIZADORES_EXCLUSAO.has(u.uid); }
     refNotas.off(); notasOnline = {}; erroEstagio = false;
@@ -4457,6 +4636,17 @@ async function iniciar(){
       refEstagiarios.on("value", s => { estagiariosOnline = s.val() || {}; if(["estagiarios","controleEstagio"].includes(aba)) redesenhar(); }, () => { erroEstagiarios = true; redesenhar(); });
       refRso.on("value", s => { rsoOnline = s.val() || {}; if(aba === "controleRso") redesenhar(); }, () => { erroRso = true; redesenhar(); });
       refSolicitacoes.on("value", s => { solicitacoesOnline = s.val() || {}; erroSolicitacoes = false; if(aba === "admin" && secao === "Solicitações de Cadastro") redesenhar(); }, () => { erroSolicitacoes = true; redesenhar(); });
+      refInscricoesEdital.on("value",s=>{
+        const anterior = inscricoesEditalOnline, novo = s.val() || {};
+        const novas = Object.entries(novo).filter(([id,x])=>x?.status === "Recebida" && !anterior[id]).map(([,x])=>x);
+        inscricoesEditalOnline = novo; erroInscricoesEdital = false;
+        if(!primeiraLeituraEdital && novas.length){
+          const nova = novas.sort((a,b)=>(b.criado||0)-(a.criado||0))[0];
+          if(nova) notificarNovaInscricaoEdital(nova);
+        }
+        primeiraLeituraEdital = false;
+        if(aba === "admin" && secao === "Inscrições do Edital" && !document.activeElement?.matches("INPUT,TEXTAREA,SELECT")) desenhar();
+      },()=>{erroInscricoesEdital=true;if(aba === "admin" && secao === "Inscrições do Edital") desenhar();});
       if(podeAutorizarExclusoes()) refSolicitacoesExclusao.on("value", s => {
         const anterior = solicitacoesExclusaoOnline, novo = s.val() || {};
         const novasPendencias = Object.entries(novo).filter(([id,x]) => x?.status === "Pendente" && anterior[id]?.status !== "Pendente").map(([,x]) => x);
