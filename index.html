@@ -2047,14 +2047,17 @@ let rsoImportAberto = false, rsoTextoImportado = "", rsoImportAvisos = [], rsoIm
 let secaoControleRso = "relatorios", buscaBauIllicitos = "";
 let mesFechamentoBau = String(new Date().getMonth()+1).padStart(2,"0"), anoFechamentoBau = String(new Date().getFullYear());
 const ITENS_APREENSAO_RSO = [
-  {chave:"c4", nome:"C4"},
+  {chave:"c4", nome:"C4 / Explosivos"},
   {chave:"lockpick", nome:"Lockpick"},
   {chave:"chaveMestra", nome:"Chave mestra"},
   {chave:"dinheiroSujo", nome:"Dinheiro Sujo"},
-  {chave:"pistola", nome:"Pistola"},
-  {chave:"subMetralhadora", nome:"Sub metralhadora"},
-  {chave:"rifle", nome:"Rifle"},
-  {chave:"itensMobiliarios", nome:"Itens mobiliários (itens roubados de casas)"}
+  {chave:"pistola", nome:"Pistolas"},
+  {chave:"subMetralhadora", nome:"Submetralhadoras"},
+  {chave:"rifle", nome:"Rifles"},
+  {chave:"itensMobiliarios", nome:"Itens mobiliários"},
+  {chave:"drogas", nome:"Drogas"},
+  {chave:"ilicitosGerais", nome:"Ilícitos gerais"},
+  {chave:"municoes", nome:"Munições"}
 ];
 const itensDoRSO = r => ITENS_APREENSAO_RSO.map(item => ({...item, quantidade:Number(r?.itensApreendidos?.[item.chave] || 0)})).filter(item => Number.isFinite(item.quantidade) && item.quantidade > 0);
 const resumoTextoApreensoes = itens => itens.length ? itens.map(item => `${item.nome}: ${item.quantidade}`).join(" | ") : "Nenhuma";
@@ -2221,21 +2224,44 @@ function painelSugestoesMembrosRSO(){
   );
 }
 function categoriaApreensaoDiscordRSO(nome){
-  const n = normalizarRSO(nome).replace(/[^a-z0-9 ]/g," ").replace(/\s+/g," ").trim();
+  const original = normalizarRSO(nome);
+  const n = original.replace(/[^a-z0-9]+/g," ").replace(/\s+/g," ").trim();
   const compacto = n.replace(/\s+/g,"");
-  if(/(^| )c4($| )/.test(n) || /(^| )bombas?($| )/.test(n)) return "c4";
+  const tem = (...termos) => termos.some(t => (` ${n} `).includes(` ${t} `));
+
+  // Explosivos, bombas e C4 entram no consolidado C4 / Explosivos.
+  if(tem("c4","bomba","bombas","explosivo","explosivos") || compacto.includes("explosivo")) return "c4";
   if(compacto.includes("lockpick")) return "lockpick";
   if(n.includes("chave mestra") || n.includes("chave mestre")) return "chaveMestra";
   if(n.includes("dinheiro sujo")) return "dinheiroSujo";
-  if(n.includes("pistola") || /(^| )(taurus|apx|glock)($| )/.test(n) || compacto.includes("fiveseven") || n.includes("five seven")) return "pistola";
-  if(n.includes("submetralhadora") || n.includes("sub metralhadora") || n === "smg" || n.includes(" mp5")) return "subMetralhadora";
-  if(n.includes("rifle") || n.includes("carabina") || n.includes("ak47") || n.includes("ak 47") || n.includes("m4a1")) return "rifle";
-  if(n.includes("item mobiliario") || n.includes("itens mobiliarios") || n.includes("item roubado de casa") || n.includes("itens roubados de casa")) return "itensMobiliarios";
+
+  // Munições: reconhecer calibre escrito com ponto, vírgula ou espaço.
+  if(n.includes("municao") || n.includes("municoes") || /(^| )(5[.,]?\s?56\s?m?m?|7[.,]?\s?62|9\s?mm|\.40|40)(\s|$)/.test(original)) return "municoes";
+
+  // Drogas e derivados.
+  if(tem("cocaina","maconha","marijuana","erva","crack","lsd") || n.includes("folha de maconha") || n.includes("folhas de maconha")) return "drogas";
+
+  // Ilícitos gerais e instrumentos/peças apreendidas.
+  if(n.includes("enforca gato") || n.includes("inforca gato") || tem("corda") || n.includes("corpo de arma") || n.includes("peca de arma") || n.includes("pecas de arma")) return "ilicitosGerais";
+
+  // Pistolas por nome comercial/modelo e calibres .38.
+  if(n.includes("pistola") || /(^| )(taurus|apx|glock)(\s|$)/.test(n) || compacto.includes("glock") || compacto.includes("fiveseven") || n.includes("five seven") || n.includes("revolver") || n.includes("revolve") || /(^| )38($| )/.test(n)) return "pistola";
+
+  // Submetralhadoras e variantes mais comuns do inventário.
+  if(n.includes("submetralhadora") || n.includes("sub metralhadora") || tem("smg","macaquinha","uzi","mp5","mp5k","mpx","mk2","mac10","mac 10") || n.includes("micro uzi") || n.includes("sig sauer")) return "subMetralhadora";
+
+  // Rifles, fuzis e modelos indicados no catálogo operacional.
+  if(n.includes("rifle") || n.includes("carabina") || tem("imbel","parafal","fuzil","scar","scar h","scar l","g3","g36","m4","m4a1","ar15","ar 15","ak","ak47","ak 47","ak103","ak 103","fal","aug","famas","groza","tavor","tar21","tar 21") || compacto.includes("parafal")) return "rifle";
+
+  // Itens mobiliários e objetos retirados de residências.
+  if(n.includes("item mobiliario") || n.includes("itens mobiliarios") || n.includes("item roubado de casa") || n.includes("itens roubados de casa") || tem("brinco","brincos","vestido","vestidos","computador","pc","monitor","tela","pulseira","pulseiras","relogio","relogios","televisao","televisoes","tv") || n.includes("bastao de ferro") || n.includes("par de sapatos") || n.includes("caixa de joias") || n.includes("caixas de joias")) return "itensMobiliarios";
   return "";
 }
 function interpretarApreensoesDiscordRSO(texto){
   const detalhamento = String(texto || "").replace(/\s+/g," ").trim();
-  const bruto = detalhamento.replace(/\b(?:pistolas?|bombas?|armas?\s+de\s+fogo)\s*:/gi," ").replace(/\s+/g," ").trim();
+  const bruto = detalhamento
+    .replace(/\b(?:drogas?|il[ií]citos?\s+gerais|rifles?|fuzis?|pistolas?|bombas?|explosivos?|sub[\s-]?metralhadoras?|itens\s+mobili[aá]rios|muni[cç][oõ]es(?:\s+de\s+(?:rifle|sub[\s-]?metralhadora))?|armas?\s+de\s+fogo)\s*:/gi," ")
+    .replace(/[|]+/g," ").replace(/\s+/g," ").trim();
   const itensApreendidos = {};
   const encontrados = [];
   const re = /(\d+)\s*[x×]\s*(.*?)(?=(?:\s+\d+\s*[x×]\s*)|$)/gi;
