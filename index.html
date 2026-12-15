@@ -1437,10 +1437,10 @@ function tabelaPub(itens){
   cols.push(["Admissão", m => el("td",{className:"mono"}, m.admissao ? dataBR(m.admissao) : NIL())],
             ["Última promoção", m => el("td",{className:"mono"}, m.promocao ? dataBR(m.promocao) : NIL())],
             ["Frequência", m => el("td",{}, el("span",{className:"tag st " + m.status}, el("i"), m.status))]);
-  const contagem = {}; itens.forEach(m => { const c = categoriaDe(m.patente); contagem[c] = (contagem[c] || 0) + 1; });
+  const contagem = {}; itens.forEach(m => { const c = grupoQuadroMembro(m); contagem[c] = (contagem[c] || 0) + 1; });
   const linhas = []; let ant = null, i = 0;
   for(const m of itens){
-    const c = categoriaDe(m.patente);
+    const c = grupoQuadroMembro(m);
     if(c !== ant){
       ant = c;
       const f = el("tr",{className:"faixa"}, el("td",{colSpan:cols.length}, el("span",{textContent:c}), el("em",{textContent:String(contagem[c]).padStart(2,"0")})));
@@ -1716,13 +1716,24 @@ function cartaoAviso(a, editar){
 }
 const avisos = () => lista(dados.avisos).sort((a,b) => (b.urgente?1:0)-(a.urgente?1:0) || b.data-a.data);
 
+function membroEhEstagiarioROTA(m){
+  const funcoes = [m?.funcao].flat().filter(Boolean).join(" ").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase();
+  return funcoes.includes("ESTAGIARIO");
+}
+function ordenarQuadroMembros(itens){
+  return [...itens].sort((a,b) => Number(membroEhEstagiarioROTA(a))-Number(membroEhEstagiarioROTA(b)) || ordem(a.patente)-ordem(b.patente) || String(a.nome || "").localeCompare(String(b.nome || ""),"pt-BR"));
+}
+function grupoQuadroMembro(m){
+  return membroEhEstagiarioROTA(m) ? "Estagiários ROTA" : categoriaDe(m.patente);
+}
 function tabela(itens, editar){
   if(!itens.length) return vazio("Nenhum membro encontrado.");
-  if(!editar) return tabelaPub(itens);
+  const ordenados = ordenarQuadroMembros(itens);
+  if(!editar) return tabelaPub(ordenados);
   const cab = ["ID","Nome e sobrenome","Patente","Símbolo","Lote","Função",...Object.values(GRUPOS),"Admissão","Última promoção","Frequência"].concat(editar ? ["Ações"] : []);
   const quadro = el("div",{className:"tabela" + (editar ? " adm" : "")}, el("table",{},
     el("thead",{}, el("tr",{}, cab.map(c => el("th",{textContent:c})))),
-    el("tbody",{}, itens.map(m => el("tr",editar ? {} : {className:"clic",tabIndex:0,onclick:() => abrirFicha(m),onkeydown:e => { if(e.key === "Enter" || e.key === " "){ e.preventDefault(); abrirFicha(m); } }},
+    el("tbody",{}, ordenados.map(m => el("tr",editar ? {} : {className:"clic",tabIndex:0,onclick:() => abrirFicha(m),onkeydown:e => { if(e.key === "Enter" || e.key === " "){ e.preventDefault(); abrirFicha(m); } }},
       el("td",{className:"mono id",textContent:m.rg}), el("td",{className:"nome",textContent:m.nome}), el("td",{textContent:m.patente}),
       el("td",{}, tipar(insignia(m.patente), m.patente, "pat")),
       el("td",{className:"mono"}, m.lote || NIL()),
@@ -1740,7 +1751,7 @@ function tabela(itens, editar){
   return editar ? quadro : el("div",{className:"hud"}, el("div",{className:"tabela pub"}, el("div",{className:"rolagem"}, quadro.firstChild)));
 }
 const LOTES = ["Btl.","1ª","2ª","3ª"];
-const FUNCOES = ["Operacional","Braçal ROTA","Estagiário ROTA","Sub CMD 1ª CIA","Sub CMD 2ª CIA","Instrutor","Comandante","Sub Comandante","Coord. ADM","Coord. OP"];
+const FUNCOES = ["Operacional","Braçal ROTA","Estagiário ROTA","Sub CMD 1ª CIA","Sub CMD 2ª CIA","Instrutor","Comandante","Sub Comandante","Coord. ADM","Coord. OP","CMD 1º CIA","CMD 2º CIA"];
 // o membro pode ter várias funções; cadastros antigos guardam um texto só, e continuam valendo
 const nomeFuncao = f => { const valor = String(f || "").trim(); const chave = valor.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase(); return chave === "ESTAGIARIO" ? "Estagiário ROTA" : valor; };
 const funcoesDe = m => [...new Set([m?.funcao].flat().filter(Boolean).map(nomeFuncao))];
@@ -2732,7 +2743,7 @@ async function exportarFechamentoMensalPNG(meses, atual, mesNome, anoAtual, mesA
 
 
 async function exportarQuadroMembrosPNG(){
-  const listaMembros = membros();
+  const listaMembros = ordenarQuadroMembros(membros());
   if(!listaMembros.length) throw new Error("Não há membros cadastrados para exportar.");
 
   // A exportação é dividida em páginas horizontais de alta resolução para leitura direta no Discord.
@@ -2770,7 +2781,7 @@ async function exportarQuadroMembrosPNG(){
 
   const agrupados=[];
   for(const m of listaMembros){
-    const categoria=categoriaDe(m.patente);
+    const categoria=grupoQuadroMembro(m);
     let grupo=agrupados.find(g=>g.nome===categoria);
     if(!grupo){grupo={nome:categoria,itens:[]};agrupados.push(grupo);}
     const linhasNome=wrap(m.nome || "Nome não informado",larguras[0]-34,"700 34px Arial, sans-serif");
@@ -4091,7 +4102,7 @@ function telaEdital(){
     if(!Number.isInteger(idadePersonagem) || idadePersonagem < 1 || idadePersonagem > 999) return alert("Informe uma idade válida para o personagem.");
     const registro = {
       ooc:{nomeReal:val("nomeReal"),idadeReal,experienciaPolicial:val("experienciaPolicial"),motivacaoIngresso:val("motivacaoIngresso")},
-      ic:{nome:val("nomeIC"),rg:val("rgIC"),idadePersonagem,cursos:val("cursos"),batalhaoOrigem:val("batalhaoOrigem"),tempoExperiencia:val("tempoExperiencia")},
+      ic:{nome:val("nomeIC"),rg:val("rgIC"),patenteAtual:val("patenteAtual"),idadePersonagem,cursos:val("cursos"),batalhaoOrigem:val("batalhaoOrigem"),tempoExperiencia:val("tempoExperiencia")},
       criado:Date.now(),status:"Recebida"
     };
     if(registro.ooc.motivacaoIngresso.length < 20) return alert("Explique melhor por que deseja ingressar na ROTA. A resposta deve ter pelo menos 20 caracteres.");
@@ -4117,6 +4128,7 @@ function telaEdital(){
     el("section",{className:"edital-bloco"},el("h3",{textContent:"IC · Dentro do personagem"}),el("p",{textContent:"Informações do personagem dentro da cidade."})),
     rotulo("Nome e sobrenome",el("input",{name:"nomeIC",required:true,minLength:3,maxLength:100,placeholder:"Nome completo do personagem"})),
     rotulo("RG (ID na cidade)",el("input",{name:"rgIC",required:true,maxLength:40,placeholder:"ID / Passaporte do personagem"})),
+    rotulo("Patente atual (IC)",el("input",{name:"patenteAtual",required:true,minLength:1,maxLength:80,placeholder:"Ex.: Cabo, 3º Sargento ou Civil/Sem patente"})),
     rotulo("Idade do personagem",el("input",{name:"idadePersonagem",type:"number",required:true,min:1,max:999,step:1,placeholder:"Idade IC"})),
     rotulo("Cursos que obtém e foram realizados",el("textarea",{name:"cursos",required:true,maxLength:1500,rows:4,placeholder:"Liste os cursos realizados ou escreva 'Nenhum'."})),
     rotulo("De qual batalhão está vindo?",el("input",{name:"batalhaoOrigem",required:true,maxLength:120,placeholder:"Batalhão/unidade anterior ou 'Civil'"})),
@@ -4149,6 +4161,7 @@ function telaInscricoesEdital(){
         el("section",{className:"edital-dados"},el("h4",{textContent:"IC · Dentro do personagem"}),
           el("p",{},el("b",{textContent:"Nome: "}),x.ic?.nome || "—"),
           el("p",{},el("b",{textContent:"RG/ID: "}),x.ic?.rg || "—"),
+          el("p",{},el("b",{textContent:"Patente atual: "}),x.ic?.patenteAtual || "Não informado (inscrição anterior à atualização)."),
           el("p",{},el("b",{textContent:"Idade: "}),String(x.ic?.idadePersonagem ?? "—")),
           el("p",{},el("b",{textContent:"Cursos: "}),x.ic?.cursos || "—"),
           el("p",{},el("b",{textContent:"Batalhão de origem: "}),x.ic?.batalhaoOrigem || "—"),
