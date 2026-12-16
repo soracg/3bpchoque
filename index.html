@@ -1259,6 +1259,30 @@ button.quadro-exportar:disabled{opacity:.65;cursor:progress;transform:none}
 .edital-honeypot{position:absolute!important;left:-10000px!important;width:1px!important;height:1px!important;opacity:0!important;pointer-events:none!important}
 @media(max-width:700px){.edital-form,.edital-candidato{grid-template-columns:1fr}.edital-form .edital-acoes{display:grid;grid-template-columns:1fr}.edital-form .edital-acoes button{width:100%}}
 
+
+.rso-import-conferencia{border:1px solid rgba(252,196,12,.42);background:linear-gradient(145deg,rgba(35,29,12,.72),rgba(12,12,10,.98));margin:12px 0}
+.rso-conf-cabecalho{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.rso-conf-cabecalho>strong{font:600 17px Oswald,sans-serif;letter-spacing:.8px;color:var(--gold);text-transform:uppercase}
+.rso-conf-lista{display:grid;gap:5px;margin:10px 0}
+.rso-conf-linha{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:8px 10px;border:1px solid var(--line);background:rgba(0,0,0,.2);border-radius:4px}
+.rso-conf-linha span{overflow-wrap:anywhere}
+.rso-conf-linha strong{color:var(--gold);text-align:right}
+.rso-conf-bloco{margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
+.rso-conf-bloco>strong{color:#e6c15a}
+.rso-conf-pendente{display:grid;grid-template-columns:minmax(180px,1fr) minmax(220px,1fr);gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}
+.rso-conf-pendente>div{display:flex;flex-direction:column;gap:3px;min-width:0}
+.rso-conf-pendente small{color:var(--dim)}
+.rso-conf-erro{margin:10px 0;padding:10px;border:1px solid rgba(232,112,112,.4);background:rgba(90,20,20,.15);border-radius:4px}
+.rso-conf-erro strong{color:#ff9a9a}
+.rso-conf-erro p{margin:5px 0;overflow-wrap:anywhere}
+.rso-conf-acoes{align-items:center;justify-content:space-between;gap:10px;margin-top:14px}
+.rso-conf-acoes button:disabled{opacity:.45;cursor:not-allowed;filter:grayscale(.4)}
+@media(max-width:650px){.rso-conf-pendente{grid-template-columns:1fr}.rso-conf-linha{align-items:flex-start;flex-direction:column}.rso-conf-linha strong{text-align:left}.rso-conf-acoes{align-items:stretch;flex-direction:column}.rso-conf-acoes button{width:100%}}
+
+.rso-conf-manual{display:flex;align-items:flex-start;gap:9px;margin:12px 0;padding:10px;border:1px solid rgba(230,193,90,.35);background:rgba(230,193,90,.06);border-radius:4px;line-height:1.45}
+.rso-conf-manual input{margin-top:3px;flex:none;width:18px;height:18px;accent-color:var(--gold)}
+.rso-conf-manual span{font-size:13px}
+.rso-conf-confirmar{min-width:270px}
 </style>
 <script>try{document.documentElement.classList.add(sessionStorage.getItem("bpchoque_splash")?"sem-splash":"trava")}catch(e){document.documentElement.classList.add("trava")}</script>
 </head>
@@ -2054,6 +2078,31 @@ function telaEstagio(){
 let estagiariosOnline = {}, erroEstagiarios = false;
 let rsoOnline = {}, erroRso = false, rsoDraft = null, rsoEnviado = false, buscaRso = "", filtroRso = "";
 let rsoImportAberto = false, rsoTextoImportado = "", rsoImportAvisos = [], rsoImportSugestoes = {};
+let rsoImportConferenciaApreensoes = null, rsoImportApreensoesConfirmadas = false;
+let rsoImportContagensEditadas = {};
+function invalidarConferenciaApreensoesRSO(origem){
+  if(!rsoImportConferenciaApreensoes) return;
+  rsoImportApreensoesConfirmadas=false;
+  const form=origem?.closest?.("form") || document.querySelector(".rso-form");
+  const status=form?.querySelector(".rso-conf-status");
+  const botao=form?.querySelector(".rso-conf-confirmar");
+  if(status){status.textContent="Aguardando conferência";status.classList.remove("Aprovado");status.classList.add("Afastado");}
+  if(botao) botao.textContent="Confirmar conferência das apreensões";
+  atualizarBotaoConferenciaApreensoesRSO(origem);
+}
+function atualizarBotaoConferenciaApreensoesRSO(origem){
+  const form=origem?.closest?.("form") || document.querySelector(".rso-form");
+  const c=rsoImportConferenciaApreensoes;
+  if(!form || !c) return;
+  const pendentes=c.naoClassificados.filter(x=>!x.destino).length;
+  const exigeRevisaoManual=c.quantidadesInvalidas.length>0 || c.semQuantidade.length>0;
+  const categoriasInvalidas=[...new Set(c.quantidadesInvalidas.map(x=>x.categoria).filter(Boolean))];
+  const camposInvalidosFaltando=categoriasInvalidas.some(chave=>!String(form.querySelector(`[name="item_${chave}"]`)?.value||"").trim());
+  const bloqueado=pendentes>0 || (exigeRevisaoManual && !c.confirmacaoManual) || camposInvalidosFaltando;
+  const botao=form.querySelector(".rso-conf-confirmar");
+  if(botao) botao.disabled=bloqueado || rsoImportApreensoesConfirmadas;
+}
+
 let secaoControleRso = "relatorios", buscaBauIllicitos = "";
 let mesFechamentoBau = String(new Date().getMonth()+1).padStart(2,"0"), anoFechamentoBau = String(new Date().getFullYear());
 const ITENS_APREENSAO_RSO = [
@@ -2233,58 +2282,88 @@ function painelSugestoesMembrosRSO(){
     })
   );
 }
+function normalizarItemApreensaoRSO(valor){
+  return normalizarRSO(valor)
+    .replace(/\.40\b/g," calibre40 ")
+    .replace(/[‐‑‒–—]/g,"-")
+    .replace(/[^a-z0-9]+/g," ")
+    .replace(/\s+/g," ").trim();
+}
 function categoriaApreensaoDiscordRSO(nome){
-  const original = normalizarRSO(nome);
-  const n = original.replace(/[^a-z0-9]+/g," ").replace(/\s+/g," ").trim();
+  const n = normalizarItemApreensaoRSO(nome);
   const compacto = n.replace(/\s+/g,"");
-  const tem = (...termos) => termos.some(t => (` ${n} `).includes(` ${t} `));
+  const tem = (...termos) => termos.some(t => (` ${n} `).includes(` ${normalizarItemApreensaoRSO(t)} `));
+  const regex = re => re.test(n);
 
-  // Explosivos, bombas e C4 entram no consolidado C4 / Explosivos.
-  if(tem("c4","bomba","bombas","explosivo","explosivos") || compacto.includes("explosivo")) return "c4";
-  if(compacto.includes("lockpick")) return "lockpick";
-  if(n.includes("chave mestra") || n.includes("chave mestre")) return "chaveMestra";
-  if(n.includes("dinheiro sujo")) return "dinheiroSujo";
-
-  // Munições: reconhecer calibre escrito com ponto, vírgula ou espaço.
-  if(n.includes("municao") || n.includes("municoes") || /(^| )(5[.,]?\s?56\s?m?m?|7[.,]?\s?62|9\s?mm|\.40|40)(\s|$)/.test(original)) return "municoes";
-
-  // Drogas e derivados.
-  if(tem("cocaina","maconha","marijuana","erva","crack","lsd") || n.includes("folha de maconha") || n.includes("folhas de maconha")) return "drogas";
-
-  // Ilícitos gerais e instrumentos/peças apreendidas.
-  if(n.includes("enforca gato") || n.includes("inforca gato") || tem("corda") || n.includes("corpo de arma") || n.includes("peca de arma") || n.includes("pecas de arma")) return "ilicitosGerais";
-
-  // Pistolas por nome comercial/modelo e calibres .38.
-  if(n.includes("pistola") || /(^| )(taurus|apx|glock)(\s|$)/.test(n) || compacto.includes("glock") || compacto.includes("fiveseven") || n.includes("five seven") || n.includes("revolver") || n.includes("revolve") || /(^| )38($| )/.test(n)) return "pistola";
-
-  // Submetralhadoras e variantes mais comuns do inventário.
-  if(n.includes("submetralhadora") || n.includes("sub metralhadora") || tem("smg","macaquinha","uzi","mp5","mp5k","mpx","mk2","mac10","mac 10") || n.includes("micro uzi") || n.includes("sig sauer")) return "subMetralhadora";
-
-  // Rifles, fuzis e modelos indicados no catálogo operacional.
-  if(n.includes("rifle") || n.includes("carabina") || tem("imbel","parafal","fuzil","scar","scar h","scar l","g3","g36","m4","m4a1","ar15","ar 15","ak","ak47","ak 47","ak103","ak 103","fal","aug","famas","groza","tavor","tar21","tar 21") || compacto.includes("parafal")) return "rifle";
-
-  // Itens mobiliários e objetos retirados de residências.
-  if(n.includes("item mobiliario") || n.includes("itens mobiliarios") || n.includes("item roubado de casa") || n.includes("itens roubados de casa") || tem("brinco","brincos","vestido","vestidos","computador","pc","monitor","tela","pulseira","pulseiras","relogio","relogios","televisao","televisoes","tv") || n.includes("bastao de ferro") || n.includes("par de sapatos") || n.includes("caixa de joias") || n.includes("caixas de joias")) return "itensMobiliarios";
+  // Categorias específicas vêm antes das genéricas para evitar colisões.
+  if(tem("dinheiro sujo")) return "dinheiroSujo";
+  if(tem("lockpick","lock pick")) return "lockpick";
+  if(tem("chave mestra","chave mestre")) return "chaveMestra";
+  if(tem("municao","municoes","municao de rifle","municao de submetralhadora","municoes de rifle","municoes de submetralhadora") ||
+     regex(/(^| )(?:5\s*56\s*m{0,2}|7\s*62\s*m{0,2}|9\s*m{1,2}|calibre\s*40)( |$)/)) return "municoes";
+  if(tem("cocaina","maconha","marijuana","erva","crack","lsd","folha de maconha","folhas de maconha")) return "drogas";
+  if(tem("enforca gato","inforca gato","enforca-gato","inforca-gato","corda","corpo de arma","peca de arma","pecas de arma")) return "ilicitosGerais";
+  if(tem("bomba","bombas","explosivo","explosivos") || /(^| )c4( |$)/.test(n) || compacto.includes("explosivo")) return "c4";
+  if(tem("submetralhadora","sub metralhadora","smg","macaquinha","mac 10","mac 10","mp5","mp5k","uzi","micro uzi","mpx","sig sauer","mk2")) return "subMetralhadora";
+  if(tem("pistola","taurus","taurus pt82","pt82","apx","glock","glock17","glock 17","five seven","fiveseven","revolver","revolve","38" ) || /(^| )38( |$)/.test(n)) return "pistola";
+  if(tem("rifle","carabina","imbel","parafal","fuzil","scar","scar h","scar l","g3","g36","m4","m4a1","ar15","ar 15","ak","ak47","ak 47","ak103","ak 103","fal","aug","famas","groza","tavor","tar21","tar 21")) return "rifle";
+  if(tem("item mobiliario","itens mobiliarios","item roubado de casa","itens roubados de casa","brinco","brincos","vestido","vestidos","computador","pc","monitor","tela","pulseira","pulseiras","relogio","relogios","televisao","televisoes","tv","bastao de ferro","par de sapatos","caixa de joias","caixas de joias")) return "itensMobiliarios";
   return "";
 }
 function interpretarApreensoesDiscordRSO(texto){
   const detalhamento = String(texto || "").replace(/\s+/g," ").trim();
-  const bruto = detalhamento
+  let bruto = limparTextoDiscordRSO(detalhamento)
     .replace(/\b(?:drogas?|il[ií]citos?\s+gerais|rifles?|fuzis?|pistolas?|bombas?|explosivos?|sub[\s-]?metralhadoras?|itens\s+mobili[aá]rios|muni[cç][oõ]es(?:\s+de\s+(?:rifle|sub[\s-]?metralhadora))?|armas?\s+de\s+fogo)\s*:/gi," ")
-    .replace(/[|]+/g," ").replace(/\s+/g," ").trim();
+    .replace(/[|]+/g," ").replace(/[\u00a0]/g," ").replace(/\s+/g," ").trim();
+
+  // Quantidade sem "x" é aceita apenas no caso recorrente de dinheiro sujo.
+  // Pontos, vírgulas e espaços de milhar são normalizados: 2.772 -> 2772.
+  bruto = bruto.replace(/(^|[\s,;])((?:\d{1,3}(?:[.,\s]\d{3})+|\d+))\s+(dinheiro\s+sujo)(?=$|[\s,;])/gi,
+    (_,sep,valor,nome) => `${sep}${String(valor).replace(/[.,\s]/g,"")}x ${nome}`);
+
+  const marcadores = [];
+  const reMarcador = /(?:^|[\s,;|])((?:\d{1,3}(?:[.,\s]\d{3})+|\d+))\s*[x×]\s*/gi;
+  let m;
+  while((m = reMarcador.exec(bruto))){
+    const valor = Number(String(m[1]).replace(/[.,\s]/g,""));
+    marcadores.push({inicio:m.index, fim:reMarcador.lastIndex, quantidade:valor, bruto:m[1]});
+  }
+
   const itensApreendidos = {};
   const encontrados = [];
-  const re = /(\d+)\s*[x×]\s*(.*?)(?=(?:\s+\d+\s*[x×]\s*)|$)/gi;
-  let m;
-  while((m = re.exec(bruto))){
-    const quantidade = Number(m[1]);
-    const nome = String(m[2] || "").trim().replace(/[|,;]+$/g,"").trim();
-    if(!nome || !Number.isInteger(quantidade) || quantidade < 1) continue;
-    encontrados.push({quantidade,nome});
+  const naoClassificados = [];
+  const quantidadesInvalidas = [];
+  const categoriasComQuantidadeInvalida = new Set();
+  for(let i=0;i<marcadores.length;i++){
+    const atual = marcadores[i];
+    const proximo = marcadores[i+1]?.inicio ?? bruto.length;
+    const nome = bruto.slice(atual.fim,proximo).replace(/^[\s,;|]+|[\s,;|]+$/g,"").trim();
+    if(!Number.isSafeInteger(atual.quantidade) || atual.quantidade < 1 || atual.quantidade > 999999){
+      const categoriaInvalida=categoriaApreensaoDiscordRSO(nome);
+      if(categoriaInvalida) categoriasComQuantidadeInvalida.add(categoriaInvalida);
+      quantidadesInvalidas.push({valor:atual.bruto,nome:nome || "Item sem descrição",categoria:categoriaInvalida});
+      continue;
+    }
+    if(!nome){ quantidadesInvalidas.push({valor:atual.bruto,nome:"Item sem descrição"}); continue; }
     const chave = categoriaApreensaoDiscordRSO(nome);
-    if(chave) itensApreendidos[chave] = Math.min(999999, (itensApreendidos[chave] || 0) + quantidade);
+    const item = {quantidade:atual.quantidade,nome,categoria:chave};
+    encontrados.push(item);
+    if(chave){
+      const soma=(itensApreendidos[chave] || 0) + atual.quantidade;
+      if(soma>999999){
+        categoriasComQuantidadeInvalida.add(chave);
+        quantidadesInvalidas.push({valor:String(soma),nome:`Total acumulado da categoria ${chave} ultrapassa 999999`,categoria:chave});
+      } else itensApreendidos[chave]=soma;
+    } else naoClassificados.push({...item,destino:""});
   }
-  return {itensApreendidos,detalhamento,encontrados};
+
+  for(const chave of categoriasComQuantidadeInvalida) delete itensApreendidos[chave];
+  const semQuantidade = [];
+  if(!marcadores.length && detalhamento && !/^nenhuma?\.?$/i.test(detalhamento)){
+    if(categoriaApreensaoDiscordRSO(detalhamento)) semQuantidade.push(detalhamento);
+    else semQuantidade.push(detalhamento);
+  }
+  return {itensApreendidos,detalhamento,encontrados,naoClassificados,quantidadesInvalidas,semQuantidade};
 }
 function interpretarRSODoDiscord(texto){
   const {campos,data} = extrairCamposDiscordRSO(texto);
@@ -2319,8 +2398,138 @@ function interpretarRSODoDiscord(texto){
   const apreensoes = interpretarApreensoesDiscordRSO(campos.apreensoes || "");
   draft.itensApreendidos = apreensoes.itensApreendidos;
   if(!apreensoes.detalhamento) avisos.push("Nenhuma apreensão foi identificada. Confira se o RSO informa “Nenhuma” ou se faltou o campo.");
+  if(apreensoes.naoClassificados.length) avisos.push(`${apreensoes.naoClassificados.length} item(ns) não foram classificados automaticamente. Defina uma categoria ou mantenha somente no detalhamento antes de enviar.`);
+  if(apreensoes.quantidadesInvalidas.length) avisos.push("Há quantidades inválidas ou acima do limite. Corrija o texto original e importe novamente.");
+  if(apreensoes.semQuantidade.length) avisos.push("O texto de apreensões não contém quantidades reconhecidas. Revise manualmente antes de enviar.");
   if(!draft.assina) avisos.push("Assina não identificado; o campo ficará em branco.");
-  return {draft,avisos,campos,sugestoes};
+  const conferenciaApreensoes = {
+    itensApreendidosBase:{...apreensoes.itensApreendidos},
+    encontrados:apreensoes.encontrados,
+    naoClassificados:apreensoes.naoClassificados,
+    quantidadesInvalidas:apreensoes.quantidadesInvalidas,
+    semQuantidade:apreensoes.semQuantidade
+  };
+  return {draft,avisos,campos,sugestoes,conferenciaApreensoes};
+}
+function painelConferenciaApreensoesRSO(){
+  const c = rsoImportConferenciaApreensoes;
+  if(!c) return null;
+  const nomesCategoria = Object.fromEntries(ITENS_APREENSAO_RSO.map(x=>[x.chave,x.nome]));
+  const pendentes = c.naoClassificados.filter(x=>!x.destino).length;
+  const exigeRevisaoManual = c.quantidadesInvalidas.length > 0 || c.semQuantidade.length > 0 || !!c.textoAlterado;
+  const linhasClassificadas = c.encontrados.filter(x=>x.categoria).map(x=>el("div",{className:"rso-conf-linha"},
+    el("span",{textContent:`${x.quantidade.toLocaleString("pt-BR")}x ${x.nome}`}),
+    el("strong",{textContent:nomesCategoria[x.categoria] || x.categoria})
+  ));
+  const linhasPendentes = c.naoClassificados.map(item=>{
+    const select = el("select",{ariaLabel:`Classificar ${item.nome}`,onchange:e=>{
+      item.destino=e.target.value;
+      rsoImportApreensoesConfirmadas=false;
+      const status=e.currentTarget.closest(".rso-import-conferencia")?.querySelector(".rso-conf-status");
+      if(status){status.textContent="Aguardando conferência";status.classList.remove("Aprovado");status.classList.add("Afastado");}
+      const btn=e.currentTarget.closest(".rso-import-conferencia")?.querySelector(".rso-conf-confirmar");
+      if(btn){btn.textContent="Confirmar conferência das apreensões";}
+      atualizarBotaoConferenciaApreensoesRSO(e.currentTarget);
+    }});
+    select.append(el("option",{value:"",textContent:"Escolha a categoria..."}));
+    for(const cat of ITENS_APREENSAO_RSO) select.append(el("option",{value:cat.chave,textContent:cat.nome}));
+    select.append(el("option",{value:"__detalhe",textContent:"Manter apenas no detalhamento (não entra no Baú)"}));
+    select.value=item.destino || "";
+    return el("div",{className:"rso-conf-pendente"},
+      el("div",{},el("strong",{textContent:`${item.quantidade.toLocaleString("pt-BR")}x ${item.nome}`}),el("small",{textContent:"Item não reconhecido automaticamente"})),
+      select
+    );
+  });
+  const checkboxManual = exigeRevisaoManual ? el("label",{className:"rso-conf-manual"},
+    el("input",{type:"checkbox",checked:!!c.confirmacaoManual,onchange:e=>{
+      c.confirmacaoManual=e.currentTarget.checked;
+      rsoImportApreensoesConfirmadas=false;
+      const status=e.currentTarget.closest(".rso-import-conferencia")?.querySelector(".rso-conf-status");
+      if(status){status.textContent="Aguardando conferência";status.classList.remove("Aprovado");status.classList.add("Afastado");}
+      const btn=e.currentTarget.closest(".rso-import-conferencia")?.querySelector(".rso-conf-confirmar");
+      if(btn) btn.textContent="Confirmar conferência das apreensões";
+      atualizarBotaoConferenciaApreensoesRSO(e.currentTarget);
+    }}),
+    el("span",{textContent:"Conferi o texto original e preenchi manualmente as quantidades nos campos do formulário. Categorias com quantidade inválida precisam ter um total válido informado; trechos que não foram interpretados não serão somados automaticamente."})
+  ) : null;
+  const categoriasInvalidas=[...new Set(c.quantidadesInvalidas.map(x=>x.categoria).filter(Boolean))];
+  const bloqueado=pendentes>0 || (exigeRevisaoManual && !c.confirmacaoManual) || categoriasInvalidas.length>0;
+  const botaoConfirmar=el("button",{type:"button",className:"pri rso-conf-confirmar",disabled:bloqueado,textContent:rsoImportApreensoesConfirmadas?"Conferência confirmada":"Confirmar conferência das apreensões",onclick:e=>{
+    const form=e.currentTarget.closest("form");
+    const consolidadas={...c.itensApreendidosBase};
+    const editadas=new Set();
+    for(const chave of [...new Set(c.quantidadesInvalidas.map(x=>x.categoria).filter(Boolean))]){
+      const input=form?.querySelector(`[name="item_${chave}"]`);
+      const raw=String(input?.value||"").trim();
+      const n=Number(raw);
+      if(!raw || !Number.isInteger(n) || n<1 || n>999999)
+        return alert(`Informe manualmente uma quantidade válida para ${nomesCategoria[chave] || chave} antes de confirmar.`);
+      consolidadas[chave]=n;
+      editadas.add(chave);
+    }
+    for(const item of ITENS_APREENSAO_RSO){
+      const input=form?.querySelector(`[name="item_${item.chave}"]`);
+      if(input?.dataset?.rsoManualizado==="1"){
+        const raw=String(input.value||"").trim();
+        if(!raw) delete consolidadas[item.chave];
+        else {
+          const n=Number(raw);
+          if(!Number.isInteger(n)||n<1||n>999999) return alert(`Corrija a quantidade de ${item.nome} antes de confirmar.`);
+          consolidadas[item.chave]=n;
+        }
+        editadas.add(item.chave);
+      }
+    }
+    for(const item of c.naoClassificados){
+      if(item.destino && item.destino!=="__detalhe" && !editadas.has(item.destino))
+        {
+          const soma=(consolidadas[item.destino]||0)+item.quantidade;
+          if(soma>999999) return alert(`A soma de ${nomesCategoria[item.destino] || item.destino} ultrapassa 999999. Ajuste manualmente a quantidade antes de confirmar.`);
+          consolidadas[item.destino]=soma;
+        }
+    }
+    rsoDraft.itensApreendidos=consolidadas;
+    for(const item of ITENS_APREENSAO_RSO){
+      const input=form?.querySelector(`[name="item_${item.chave}"]`);
+      if(input) input.value=consolidadas[item.chave] ? String(consolidadas[item.chave]) : "";
+    }
+    rsoImportApreensoesConfirmadas=true;
+    const status=form?.querySelector(".rso-conf-status");
+    if(status){status.textContent="Conferência confirmada";status.classList.remove("Afastado");status.classList.add("Aprovado");}
+    e.currentTarget.textContent="Conferência confirmada";
+    e.currentTarget.disabled=true;
+  }});
+  return el("div",{className:"card rso-import-conferencia"},
+    el("div",{className:"rso-conf-cabecalho"},
+      el("strong",{textContent:"Conferência obrigatória das apreensões"}),
+      el("span",{className:"tag rso-conf-status "+(rsoImportApreensoesConfirmadas?"Aprovado":"Afastado"),textContent:rsoImportApreensoesConfirmadas?"Conferência confirmada":"Aguardando conferência"})
+    ),
+    el("p",{className:"est-hint",textContent:"Revise cada item e quantidade. O sistema não descarta itens desconhecidos nem escolhe uma categoria duvidosa por conta própria. Se editar manualmente um total, o valor digitado será considerado o total final daquela categoria."}),
+    linhasClassificadas.length ? el("div",{className:"rso-conf-lista"},...linhasClassificadas) : el("p",{className:"meta",textContent:"Nenhum item foi classificado automaticamente."}),
+    c.naoClassificados.length ? el("div",{className:"rso-conf-bloco"},
+      el("strong",{textContent:"Itens que precisam de decisão"}),
+      el("p",{className:"meta",textContent:"Escolha a categoria correta ou mantenha o item apenas no detalhamento original. Itens mantidos somente no detalhamento não serão somados ao Baú."}),
+      ...linhasPendentes
+    ) : null,
+    c.quantidadesInvalidas.length ? el("div",{className:"rso-conf-erro"},
+      el("strong",{textContent:"Quantidades inválidas ou acima do limite"}),
+      ...c.quantidadesInvalidas.map(x=>el("p",{textContent:`“${x.valor}” — ${x.nome}. Preencha a categoria correta manualmente no formulário.`}))
+    ) : null,
+    c.semQuantidade.length ? el("div",{className:"rso-conf-erro"},
+      el("strong",{textContent:"Trecho sem quantidade identificável"}),
+      ...c.semQuantidade.map(x=>el("p",{textContent:`Trecho: ${x}`})),
+      el("p",{className:"meta",textContent:"Preencha manualmente as quantidades nos campos padronizados ou mantenha o trecho somente no detalhamento."})
+    ) : null,
+    c.textoAlterado ? el("div",{className:"rso-conf-erro"},
+      el("strong",{textContent:"Detalhamento alterado depois da leitura"}),
+      el("p",{textContent:"O texto foi editado após a interpretação automática e não foi reprocessado. Confira as quantidades dos campos padronizados manualmente antes de marcar a revisão manual."})
+    ) : null,
+    checkboxManual,
+    el("div",{className:"acoes rso-conf-acoes"},
+      botaoConfirmar,
+      el("span",{className:"meta",textContent:bloqueado?"Resolva os itens sem categoria e confirme a revisão manual para liberar o envio.":"Depois de confirmar, confira também equipe, horários, prisões e prefixo."})
+    )
+  );
 }
 function painelImportarRSODiscord(){
   const entrada = el("textarea",{rows:9,maxLength:12000,placeholder:"Cole aqui o RSO completo copiado do Discord...",value:rsoTextoImportado,oninput:e=>{rsoTextoImportado=e.target.value;}});
@@ -2336,6 +2545,9 @@ function painelImportarRSODiscord(){
         rsoDraft = resultado.draft;
         rsoImportAvisos = resultado.avisos;
         rsoImportSugestoes = resultado.sugestoes || {};
+        rsoImportConferenciaApreensoes = resultado.conferenciaApreensoes || null;
+        rsoImportApreensoesConfirmadas = false;
+        rsoImportContagensEditadas = {};
         rsoImportAberto = false;
         rsoEnviado = false;
         desenhar();
@@ -2716,6 +2928,8 @@ function formularioRSO(){
     const form = ev.currentTarget;
     const fd = new FormData(form);
     const v = Object.fromEntries(fd.entries());
+    if(rsoImportConferenciaApreensoes && !rsoImportApreensoesConfirmadas)
+      return alert("Antes de enviar, resolva e confirme a conferência das apreensões.");
     for(const [chave,nome] of POSICOES_RSO){
       if(!v[chave] && !POSICOES_RSO_NA.includes(chave)) return alert(`Selecione o membro para o campo ${nome}.`);
     }
@@ -2766,6 +2980,9 @@ function formularioRSO(){
       rsoDraft = null;
       rsoImportAvisos = [];
       rsoImportSugestoes = {};
+      rsoImportConferenciaApreensoes = null;
+      rsoImportApreensoesConfirmadas = false;
+      rsoImportContagensEditadas = {};
       rsoTextoImportado = "";
       rsoEnviado = true;
       desenhar();
@@ -2779,6 +2996,7 @@ function formularioRSO(){
       if(chave) li.dataset.rsoChave=chave;
       return li;
     }))) : null,
+    painelConferenciaApreensoesRSO(),
     painelSugestoesMembrosRSO(),
     semMembros ? vazio("Não há membros cadastrados no Quadro de membros. O envio de RSO ficará disponível após o cadastro dos membros.") : null,
     el("div",{className:"rso-grid"},
@@ -2797,16 +3015,16 @@ function formularioRSO(){
         el("div",{className:"rso-apreensoes-grid"},ITENS_APREENSAO_RSO.map(item =>
           el("label",{className:"rso-item-input"},
             el("span",{textContent:item.nome}),
-            el("input",{name:"item_"+item.chave,type:"number",min:1,max:999999,step:1,inputMode:"numeric",placeholder:"Quantidade",value:d.itensApreendidos?.[item.chave] ?? ""})
+            el("input",{name:"item_"+item.chave,type:"number",min:1,max:999999,step:1,inputMode:"numeric",placeholder:"Quantidade",value:d.itensApreendidos?.[item.chave] ?? "",oninput:e=>{const raw=String(e.currentTarget.value||"").trim();if(raw){d.itensApreendidos=d.itensApreendidos||{};d.itensApreendidos[item.chave]=raw;}else if(d.itensApreendidos)delete d.itensApreendidos[item.chave];if(rsoImportConferenciaApreensoes){e.currentTarget.dataset.rsoManualizado="1";rsoImportContagensEditadas[item.chave]=true;invalidarConferenciaApreensoesRSO(e.currentTarget);}}})
           )
         ))
       ),
-      rotulo("Outras apreensões / detalhamento (opcional)",el("textarea",{name:"detalhamentoApreensoes",maxLength:1800,rows:3,value:d.detalhamentoApreensoes || "",placeholder:"Ex.: 1x pendrive · 1x flipperzero · 259x munição · 18x 9mm"})),
+      rotulo("Outras apreensões / detalhamento (opcional)",el("textarea",{name:"detalhamentoApreensoes",maxLength:1800,rows:3,value:d.detalhamentoApreensoes || "",readOnly:!!rsoImportConferenciaApreensoes,title:rsoImportConferenciaApreensoes?"Detalhamento importado preservado. Para alterá-lo, cancele e importe o texto corrigido novamente.":"",placeholder:"Ex.: 1x pendrive · 1x flipperzero · 259x munição · 18x 9mm",oninput:e=>{d.detalhamentoApreensoes=e.currentTarget.value;}})),
       rotulo("Prisões *",el("textarea",{name:"prisoes",required:true,maxLength:2000,rows:3,value:d.prisoes || "",placeholder:"Descreva as prisões ou informe ‘Nenhuma’."})),
       rotulo("Assina (opcional)",el("input",{name:"assina",maxLength:160,value:d.assina || "",placeholder:"Ex.: Marco Cunha | 4646"}))
     ),
     el("div",{className:"acoes"},
-      botao("Cancelar",() => { rsoDraft = null; rsoImportAvisos = []; rsoImportSugestoes = {}; desenhar(); }),
+      botao("Cancelar",() => { rsoDraft = null; rsoImportAvisos = []; rsoImportSugestoes = {}; rsoImportConferenciaApreensoes = null; rsoImportApreensoesConfirmadas = false; rsoImportContagensEditadas = {}; desenhar(); }),
       el("button",{type:"submit",className:"pri",disabled:semMembros,textContent:"Enviar RSO"}))
   );
 }
@@ -2819,11 +3037,11 @@ function telaRSO(){
     !rsoDraft ? el("div",{},
       el("div",{className:"acoes rso-acoes-iniciais"},
         botao("Enviar RSO manualmente",() => {
-          rsoEnviado = false; rsoImportAberto = false; rsoImportAvisos = []; rsoImportSugestoes = {};
+          rsoEnviado = false; rsoImportAberto = false; rsoImportAvisos = []; rsoImportSugestoes = {}; rsoImportConferenciaApreensoes = null; rsoImportApreensoesConfirmadas = false; rsoImportContagensEditadas = {};
           rsoDraft = {responsavel:"",prefixo:"",inicio:"",final:"",motorista:"",chefeBarca:"",terceiroHomem:"",quartoHomem:"",quintoHomem:"",itensApreendidos:{},detalhamentoApreensoes:"",prisoes:"",assina:""};
           desenhar();
         },"pri"),
-        botao(rsoImportAberto ? "Fechar importação" : "Importar RSO do Discord",() => {rsoImportAberto=!rsoImportAberto;desenhar();})
+        botao(rsoImportAberto ? "Fechar importação" : "Importar RSO do Discord",() => {rsoImportAberto=!rsoImportAberto;if(rsoImportAberto){rsoImportConferenciaApreensoes=null;rsoImportApreensoesConfirmadas=false;}desenhar();})
       ),
       rsoImportAberto ? painelImportarRSODiscord() : null
     ) : formularioRSO()
