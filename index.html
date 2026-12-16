@@ -1283,6 +1283,22 @@ button.quadro-exportar:disabled{opacity:.65;cursor:progress;transform:none}
 .rso-conf-manual input{margin-top:3px;flex:none;width:18px;height:18px;accent-color:var(--gold)}
 .rso-conf-manual span{font-size:13px}
 .rso-conf-confirmar{min-width:270px}
+
+/* Conferência administrativa de contas */
+.conta-resumo{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 16px}
+.conta-aviso{border-left:3px solid var(--gold);display:grid;gap:7px}
+.conta-aviso p{margin:0}
+.conta-filtros{align-items:center}
+.conta-filtros input{flex:1 1 280px;min-width:220px}
+.conta-filtros select{flex:0 1 230px}
+.conta-status{white-space:normal;display:inline-flex;line-height:1.25;padding:4px 8px}
+.conta-status.aprovada{color:#79d99a;border-color:#286641;background:rgba(35,105,61,.13)}
+.conta-status.sem-conta{color:#f1c96a;border-color:#705b1c;background:rgba(252,196,12,.08)}
+.conta-status.pendente{color:#f0bd67;border-color:#805c23;background:rgba(184,122,29,.10)}
+.conta-status.recusada,.conta-status.bloqueada{color:#e98989;border-color:#743232;background:rgba(150,45,45,.10)}
+.conta-status.ambigua{color:#f3a27a;border-color:#82452e;background:rgba(160,77,42,.12)}
+@media(max-width:900px){.conta-filtros>*{flex:1 1 100%!important;min-width:0!important}.conta-tabela td{grid-template-columns:130px 1fr}}
+
 </style>
 <script>try{document.documentElement.classList.add(sessionStorage.getItem("bpchoque_splash")?"sem-splash":"trava")}catch(e){document.documentElement.classList.add("trava")}</script>
 </head>
@@ -1442,7 +1458,7 @@ let solicitacoesOnline = {}, erroSolicitacoes = false, filtroSolicitacoes = "Pen
 let solicitacoesExclusaoOnline = {}, refSolicitacoesExclusao = null, primeiraLeituraExclusoes = true, erroSolicitacoesExclusao = false;
 let inscricoesEditalOnline = {}, erroInscricoesEdital = false, filtroInscricoesEdital = "Recebida", refInscricoesEdital = null, primeiraLeituraEdital = true;
 let mostrarFormularioEdital = false, editalInscricaoEnviada = false, ultimoProtocoloEdital = "";
-let refMeuAcesso = null, refMeuPedido = null, sincronizarAcessoMembro = null, sincronizarTodasPermissoes = null;
+let refMeuAcesso = null, refMeuPedido = null, refTodosAcessosMembros = null, acessosMembrosOnline = {}, erroAcessosMembros = false, filtroConferenciaContas = "Sem conta", buscaConferenciaContas = "", sincronizarAcessoMembro = null, sincronizarTodasPermissoes = null;
 let gravar, entrar, sair, enviarSolicitacaoCadastro, aprovarSolicitacaoCadastro, recusarSolicitacaoCadastro, liberarReenvioCadastro, atualizarStatusMembro; 
 
 // cria elementos sempre com texto puro (evita injeção de HTML)
@@ -4584,6 +4600,130 @@ function telaSolicitacoesCadastro(){
 }
 
 
+// ---------- conferência de contas do efetivo ----------
+function chaveConferenciaConta(v){
+  return semAcento(String(v ?? "").trim()).toLowerCase().replace(/[^a-z0-9]/g, "");
+}
+function nomeRegistroConta(reg){
+  return reg?.nomeConferido || reg?.nomeCompleto || [reg?.nome,reg?.sobrenome].filter(Boolean).join(" ") || reg?.nome || "";
+}
+function localizarVinculosConta(membro, registros){
+  const todos = lista(registros);
+  const porId = todos.filter(x => {
+    const id = x.memberId || x.membroId || "";
+    return id && String(id) === String(membro.id);
+  });
+  if(porId.length) return {registros:porId,metodo:"ID interno do membro"};
+
+  const rg = chaveConferenciaConta(membro.rg);
+  const nome = chaveConferenciaConta(membro.nome);
+  const membrosMesmoRg = rg ? membros().filter(x => chaveConferenciaConta(x.rg) === rg) : [];
+  const porRg = rg ? todos.filter(x => chaveConferenciaConta(x.passaporte) === rg) : [];
+  if(porRg.length){
+    const porNome = porRg.filter(x => chaveConferenciaConta(nomeRegistroConta(x)) === nome);
+    if(porNome.length === 1) return {registros:porNome,metodo:"Passaporte + nome"};
+    if(porNome.length > 1) return {registros:porNome,ambiguo:true,metodo:"Passaporte + nome"};
+    if(membrosMesmoRg.length === 1 && porRg.length === 1) return {registros:porRg,metodo:"Passaporte"};
+    return {registros:porRg,ambiguo:true,metodo:"Passaporte duplicado ou divergente"};
+  }
+  if(nome){
+    const porNome = todos.filter(x => chaveConferenciaConta(nomeRegistroConta(x)) === nome);
+    if(porNome.length === 1 && membros().filter(x => chaveConferenciaConta(x.nome) === nome).length === 1)
+      return {registros:porNome,metodo:"Nome completo"};
+    if(porNome.length > 1) return {registros:porNome,ambiguo:true,metodo:"Nome não exclusivo"};
+  }
+  return {registros:[],metodo:"Sem correspondência"};
+}
+function estadoContaMembro(membro){
+  const acesso = localizarVinculosConta(membro,acessosMembrosOnline);
+  const pedido = localizarVinculosConta(membro,solicitacoesOnline);
+  if(acesso.ambiguo) return {status:"Vínculo ambíguo",classe:"ambigua",detalhe:"Há mais de um perfil compatível. Conferir manualmente.",metodo:acesso.metodo};
+  if(acesso.registros.length){
+    if(acesso.registros.length > 1) return {status:"Múltiplas contas vinculadas",classe:"ambigua",detalhe:`${acesso.registros.length} perfis vinculados ao mesmo membro.`,metodo:acesso.metodo};
+    const a = acesso.registros[0];
+    if(a.status === "Aprovado") return {status:"Conta aprovada",classe:"aprovada",detalhe:`Acesso aprovado${a.aprovadoEm ? " em " + new Date(a.aprovadoEm).toLocaleDateString("pt-BR") : ""}.`,metodo:acesso.metodo};
+    if(a.status === "Bloqueado") return {status:"Conta bloqueada",classe:"bloqueada",detalhe:"Existe um perfil vinculado, mas o acesso está bloqueado.",metodo:acesso.metodo};
+    return {status:"Perfil localizado",classe:"pendente",detalhe:"Foi localizado um perfil, mas o status não é reconhecido.",metodo:acesso.metodo};
+  }
+  if(pedido.ambiguo) return {status:"Solicitação ambígua",classe:"ambigua",detalhe:"Mais de uma solicitação corresponde a este membro.",metodo:pedido.metodo};
+  if(pedido.registros.length){
+    const ordenados = [...pedido.registros].sort((a,b)=>(b.criado||0)-(a.criado||0));
+    const pendentes = ordenados.filter(x => x.status === "Pendente");
+    if(pendentes.length > 1) return {status:"Solicitações duplicadas",classe:"ambigua",detalhe:`${pendentes.length} solicitações pendentes para este membro.`,metodo:pedido.metodo};
+    const p = ordenados[0];
+    if(p.status === "Pendente") return {status:"Solicitação pendente",classe:"pendente",detalhe:`Pedido recebido${p.criado ? " em " + new Date(p.criado).toLocaleDateString("pt-BR") : ""}.`,metodo:pedido.metodo};
+    if(p.status === "Recusado") return {status:"Cadastro recusado",classe:"recusada",detalhe:"Existe uma solicitação recusada, sem perfil aprovado vinculado.",metodo:pedido.metodo};
+    if(p.status === "Reenvio liberado") return {status:"Reenvio liberado",classe:"pendente",detalhe:"O candidato pode enviar uma nova solicitação.",metodo:pedido.metodo};
+    if(p.status === "Aprovado") return {status:"Aprovado, sem perfil",classe:"ambigua",detalhe:"A solicitação está aprovada, mas não foi encontrado o perfil correspondente em memberAccess.",metodo:pedido.metodo};
+    return {status:"Solicitação localizada",classe:"pendente",detalhe:`Status registrado: ${p.status || "não informado"}.`,metodo:pedido.metodo};
+  }
+  return {status:"Sem conta vinculada",classe:"sem-conta",detalhe:"Nenhum perfil aprovado ou solicitação foi localizado para este membro." ,metodo:"Sem correspondência"};
+}
+function telaConferenciaContasMembros(){
+  if(erroAcessosMembros || erroSolicitacoes){
+    return [titulo("Conferência de contas"),vazio("Não foi possível consultar os perfis e solicitações. Confira se as regras do Firebase permitem leitura administrativa dos nós memberAccess e memberRequests.")];
+  }
+  const todos = membros().map(m => ({m,estado:estadoContaMembro(m)}));
+  const cont = status => todos.filter(x => x.estado.status === status).length;
+  const semConta = cont("Sem conta vinculada"), aprovadas = cont("Conta aprovada");
+  const pendentes = todos.filter(x => ["Solicitação pendente","Reenvio liberado"].includes(x.estado.status)).length;
+  const recusadas = cont("Cadastro recusado");
+  const alertas = todos.filter(x => ["Vínculo ambíguo","Múltiplas contas vinculadas","Solicitação ambígua","Solicitações duplicadas","Aprovado, sem perfil"].includes(x.estado.status)).length;
+  const resumo = el("div",{className:"pills conta-resumo"},
+    el("span",{className:"pill"},el("b",{textContent:String(todos.length)})," no Quadro"),
+    el("span",{className:"pill ok"},el("b",{textContent:String(aprovadas)})," com conta aprovada"),
+    el("span",{className:"pill pend"},el("b",{textContent:String(pendentes)})," pendente(s)"),
+    el("span",{className:"pill"},el("b",{textContent:String(semConta)})," sem conta vinculada"),
+    el("span",{className:"pill"},el("b",{textContent:String(recusadas)})," recusado(s)"),
+    el("span",{className:"pill",title:"Casos que exigem conferência manual"},el("b",{textContent:String(alertas)})," alerta(s)"));
+  const aviso = el("div",{className:"card conta-aviso"},
+    el("strong",{textContent:"Como esta conferência funciona"}),
+    el("p",{textContent:"A lista compara os membros do Quadro com os perfis aprovados em memberAccess e as solicitações em memberRequests. O cruzamento prioriza o ID interno do membro e o Passaporte/ID da cidade; nomes são usados como confirmação."}),
+    el("p",{className:"meta",textContent:"Importante: uma conta criada no Firebase Authentication, mas que nunca enviou a solicitação de cadastro e não possui perfil vinculado, não pode ser enumerada diretamente pelo navegador. Ela aparecerá como “Sem conta vinculada” até que exista um registro do site."}));
+  const busca = el("input",{type:"search",placeholder:"Buscar por nome, ID, patente ou função",value:buscaConferenciaContas,ariaLabel:"Buscar membro na conferência de contas",oninput:e=>{buscaConferenciaContas=e.target.value;renderizarTabela();}});
+  const filtro = el("select",{value:filtroConferenciaContas,ariaLabel:"Filtrar situação da conta",onchange:e=>{filtroConferenciaContas=e.target.value;renderizarTabela();}},
+    [["Todas","Todas as situações"],["Sem conta","Sem conta vinculada"],["Conta aprovada","Conta aprovada"],["Solicitação pendente","Solicitação pendente"],["Reenvio liberado","Reenvio liberado"],["Cadastro recusado","Cadastro recusado"],["Conta bloqueada","Conta bloqueada"],["Alertas","Somente alertas"]].map(([v,t])=>el("option",{value:v,textContent:t})));
+  const corpo = el("div");
+  function renderizarTabela(){
+    const q = semAcento(buscaConferenciaContas).toLowerCase().trim();
+    const filtrados = todos.filter(({m,estado})=>{
+      const alerta = ["Vínculo ambíguo","Múltiplas contas vinculadas","Solicitação ambígua","Solicitações duplicadas","Aprovado, sem perfil"].includes(estado.status);
+      const passaFiltro = filtroConferenciaContas === "Todas" || (filtroConferenciaContas === "Sem conta" ? estado.status === "Sem conta vinculada" : filtroConferenciaContas === "Alertas" ? alerta : estado.status === filtroConferenciaContas);
+      const texto = [m.nome,m.rg,m.patente,funcoesDe(m).join(" "),estado.status].join(" ");
+      return passaFiltro && (!q || semAcento(texto).toLowerCase().includes(q));
+    });
+    if(!filtrados.length){corpo.replaceChildren(vazio("Nenhum membro corresponde ao filtro selecionado."));return;}
+    const cab = ["Membro","Passaporte / ID","Patente","Funções","Situação da conta","Conferência"];
+    const linhas = filtrados.map(({m,estado})=>{
+      const status = el("span",{className:"tag conta-status "+estado.classe,textContent:estado.status});
+      const tr = el("tr",{},
+        el("td",{textContent:m.nome||"—"}),
+        el("td",{className:"mono",textContent:m.rg||"—"}),
+        el("td",{textContent:m.patente||"—"}),
+        el("td",{},tagsFuncao(m)),
+        el("td",{},status),
+        el("td",{className:"meta",textContent:estado.detalhe}));
+      [...tr.children].forEach((td,i)=>td.dataset.label=cab[i]);
+      return tr;
+    });
+    const tabela = el("div",{className:"tabela conta-tabela"},el("table",{},el("thead",{},el("tr",{},cab.map(c=>el("th",{textContent:c})))),el("tbody",{},linhas)));
+    corpo.replaceChildren(tabela);
+  }
+  renderizarTabela();
+  const atualizar = botao("Atualizar conferência",async()=>{
+    if(DEMO) return alert("A conferência de contas reais só funciona com Firebase conectado.");
+    try{
+      const [a,r] = await Promise.all([firebase.database().ref("memberAccess").once("value"),firebase.database().ref("memberRequests").once("value")]);
+      acessosMembrosOnline=a.val()||{};solicitacoesOnline=r.val()||{};erroAcessosMembros=erroSolicitacoes=false;desenhar();
+    }catch(e){alert("Não foi possível atualizar a conferência: "+(e?.message||e));}
+  });
+  return [titulo("Conferência de contas dos membros"),
+    el("p",{className:"meta",textContent:"Identifique integrantes sem cadastro vinculado, solicitações em andamento e contas já aprovadas."}),
+    resumo,aviso,
+    el("div",{className:"filtros conta-filtros"},busca,filtro,atualizar),corpo];
+}
+
+
 
 function notificarNovaInscricaoEdital(inscricao){
   document.getElementById("aviso-edital-toast")?.remove();
@@ -4744,9 +4884,10 @@ const GRUPOS_ADMIN = [
   {nome:"Operações",descricao:"Revisão de relatórios e acompanhamento das apreensões.",itens:[
     {nome:"Controle de RSO",rota:"controleRso"}
   ]},
-  {nome:"Comunicação e acessos",descricao:"Publicações do site e conferência das contas dos membros.",itens:[
+  {nome:"Comunicação e acessos",descricao:"Publicações, solicitações de cadastro e conferência do efetivo com contas vinculadas.",itens:[
     {nome:"Avisos",rota:"admin",secao:"Avisos"},
     {nome:"Solicitações de Cadastro",rota:"admin",secao:"Solicitações de Cadastro"},
+    {nome:"Conferência de contas",rota:"admin",secao:"Conferência de contas"},
     {nome:"Inscrições do Edital",rota:"admin",secao:"Inscrições do Edital"}
   ]},
   {nome:"Configurações",descricao:"Patentes, regulamento, rodapé e auditoria do sistema.",itens:[
@@ -4998,6 +5139,7 @@ const telas = {
       "Rodapé": telaRodape,
       Logs: telaLogs,
       "Solicitações de Cadastro": telaSolicitacoesCadastro,
+      "Conferência de contas": telaConferenciaContasMembros,
       "Inscrições do Edital": telaInscricoesEdital
     };
     return secao === "Painel" ? partes.Painel() : [navegacaoAdministrativa(), partes[secao]()];
@@ -5186,7 +5328,8 @@ async function iniciar(){
     redesenhar(); splashSinal("dados");
   }, () => falha());
   firebase.auth().onAuthStateChanged(async u => {
-    refMeuAcesso?.off(); refMeuPedido?.off(); refSolicitacoesExclusao?.off(); refInscricoesEdital?.off(); refMeuAcesso = refMeuPedido = null;
+    refMeuAcesso?.off(); refMeuPedido?.off(); refTodosAcessosMembros?.off(); refSolicitacoesExclusao?.off(); refInscricoesEdital?.off(); refMeuAcesso = refMeuPedido = refTodosAcessosMembros = null;
+    acessosMembrosOnline = {}; erroAcessosMembros = false;
     usuario = u; admin = false; membroAprovado = false; acessoMembro = null; solicitacaoMembro = null;
     inscricoesEditalOnline = {}; primeiraLeituraEdital = true; erroInscricoesEdital = false;
     solicitacoesExclusaoOnline = {}; primeiraLeituraExclusoes = true; erroSolicitacoesExclusao = false;
@@ -5201,7 +5344,9 @@ async function iniciar(){
       refBaixas.on("value", s => { baixasOnline = s.val() || {}; if(aba === "baixa") redesenhar(); }, () => { erroBaixas = true; redesenhar(); });
       refEstagiarios.on("value", s => { estagiariosOnline = s.val() || {}; if(["estagiarios","controleEstagio"].includes(aba)) redesenhar(); }, () => { erroEstagiarios = true; redesenhar(); });
       refRso.on("value", s => { rsoOnline = s.val() || {}; if(aba === "controleRso") redesenhar(); }, () => { erroRso = true; redesenhar(); });
-      refSolicitacoes.on("value", s => { solicitacoesOnline = s.val() || {}; erroSolicitacoes = false; if(aba === "admin" && secao === "Solicitações de Cadastro") redesenhar(); }, () => { erroSolicitacoes = true; redesenhar(); });
+      refSolicitacoes.on("value", s => { solicitacoesOnline = s.val() || {}; erroSolicitacoes = false; if(aba === "admin" && ["Solicitações de Cadastro","Conferência de contas"].includes(secao)) redesenhar(); }, () => { erroSolicitacoes = true; if(aba === "admin" && ["Solicitações de Cadastro","Conferência de contas"].includes(secao)) redesenhar(); });
+      refTodosAcessosMembros = db.ref("memberAccess");
+      refTodosAcessosMembros.on("value", s => { acessosMembrosOnline = s.val() || {}; erroAcessosMembros = false; if(aba === "admin" && secao === "Conferência de contas") redesenhar(); }, () => { erroAcessosMembros = true; if(aba === "admin" && secao === "Conferência de contas") redesenhar(); });
       refInscricoesEdital.on("value",s=>{
         const anterior = inscricoesEditalOnline, novo = s.val() || {};
         const novas = Object.entries(novo).filter(([id,x])=>x?.status === "Recebida" && !anterior[id]).map(([,x])=>x);
