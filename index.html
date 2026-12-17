@@ -1893,6 +1893,7 @@ function campoImagem(r){
 for(const t of ["dragover","drop"]) addEventListener(t, e => e.preventDefault());
 
 // ---------- estágio ----------
+// Vínculo novo de PTR: estagiarioPersonagemId (ID do boneco). O número de inscrição nunca é chave de associação.
 const CRITERIOS = [
   ["radio","Modulação de Rádio e Código Q","Clareza na rede rádio, síntese de referências e disciplina de comunicação."],
   ["abordagem","Procedimento de Abordagem e Segurança","Desembarque tático, varredura perimetral e contenção da equipe em área de risco."],
@@ -1902,7 +1903,7 @@ const CRITERIOS = [
 const ETAPAS = ["Dados Gerais","Efetivo","Avaliação (0-10)","Responsável","Prévia & Envio"];
 const MEDIA_MINIMA = 6.5;
 let notasOnline = {}, erroEstagio = false, avaliacao = null, enviado = false, buscaEst = "";
-const novaAvaliacao = () => ({etapa:0,data:hoje(),dataAvaliacao:hoje(),turno:"",horarioInicio:"",horarioFim:"",duracao:"",chefeBarca:"",funcao:"",estagiario:"",estId:"",estagiarioId:"",estPatente:"",foiAvaliado:"Sim",notas:{}});
+const novaAvaliacao = () => ({etapa:0,data:hoje(),dataAvaliacao:hoje(),turno:"",horarioInicio:"",horarioFim:"",duracao:"",chefeBarca:"",funcao:"",estagiario:"",estId:"",estagiarioId:"",estagiarioPersonagemId:"",estagiarioNumero:"",estPatente:"",foiAvaliado:"Sim",notas:{}});
 function avaliar(){ enviado = false; avaliacao ||= novaAvaliacao(); if(!admin && membroAprovado && acessoMembro){ avaliacao.avPatente = acessoMembro.patente || ""; avaliacao.avNome = acessoMembro.nome || ""; } ir("avaliar"); scrollTo(0,0); }
 function telaAvaliar(){
   if(enviado) return [titulo("Avaliar estagiário"), vazio("Avaliação enviada ao administrativo."), botao("Nova avaliação",avaliar,"pri")];
@@ -1928,7 +1929,7 @@ function escolha(obj, chave, opcoes){
 function faltando(a, etapa){
   const v = x => !String(x || "").trim();
   if(etapa === 0 && (v(a.data) || v(a.turno) || v(a.horarioInicio) || v(a.horarioFim) || v(a.chefeBarca) || v(a.funcao))) return "Informe a data, turno, horários, chefe da barca e função.";
-  if(etapa === 1 && (v(a.estagiario) || v(a.estPatente))) return "Informe o nome e a patente do estagiário.";
+  if(etapa === 1 && (v(a.estagiario) || v(a.estPatente) || v(a.estagiarioPersonagemId || a.estId))) return "Informe o nome, a patente e o ID do personagem (ID na cidade/passaporte). As avaliações agora são vinculadas ao ID do personagem, nunca ao número de inscrição.";
   if(etapa === 2 && a.foiAvaliado === "Sim" && (v(a.dataAvaliacao) || media(a.notas) === null || v(a.parecer))) return "Informe a data da avaliação, as quatro notas e o parecer.";
   if(etapa === 2 && a.foiAvaliado === "Não" && v(a.observacoes)) return "Informe o motivo de o estagiário não ter sido avaliado.";
   if(etapa === 3 && a.foiAvaliado === "Sim" && (v(a.avPatente) || !/\S\s+\S/.test(a.avNome || ""))) return "Informe sua patente e seu nome e sobrenome.";
@@ -1948,7 +1949,13 @@ function resumo(a){
   return [
     el("p",{textContent:`PTR: ${dataBR(a.data)} · ${a.turno || "—"} · ${a.horarioInicio || "—"} às ${a.horarioFim || "—"}${a.duracao ? " · Duração: "+a.duracao : ""}`}),
     el("p",{textContent:`Chefe da barca: ${a.chefeBarca || "—"} · Função: ${a.funcao || "—"}`}),
-    el("p",{textContent:`Estagiário: ${a.estPatente || ""} ${a.estagiario || "—"}${a.estId ? " (ID "+a.estId+")" : ""}`}),
+    el("p",{textContent:(() => {
+      const perfilVinculado = resolverEstagiarioDoPTR(a);
+      const idPersonagemResumo = a.estagiarioPersonagemId || perfilVinculado?.cpf || "";
+      const identificacao = idPersonagemResumo ? ` (ID do personagem ${idPersonagemResumo})` : a.estId ? ` (identificação legada ${a.estId})` : "";
+      const inscricaoResumo = a.estagiarioNumero || perfilVinculado?.numero || "";
+      return `Estagiário: ${a.estPatente || ""} ${a.estagiario || "—"}${identificacao}${inscricaoResumo ? " · Inscrição "+inscricaoResumo : ""}`;
+    })()}),
     el("p",{textContent:"Foi avaliado? "+foi+(foi === "Sim" && a.dataAvaliacao ? " · Data da avaliação: "+dataBR(a.dataAvaliacao) : "")}),
     foi === "Sim" ? el("div",{},
       el("ul",{className:"notas"}, CRITERIOS.map(c => el("li",{}, el("span",{textContent:c[1]}), el("strong",{textContent:fmt(a.notas?.[c[0]])})))),
@@ -1974,19 +1981,51 @@ function formulario(){
     rotulo("Função exercida pelo estagiário *",entrada(a,"funcao",{placeholder:"Ex.: Patrulheiro, motorista, apoio…"}))];
   if(e === 1) {
     const nomes = [...new Set([...estagiarios().map(x => x.nome), ...membros().map(x => x.nome)].filter(Boolean))];
-    const nome = entrada(a,"estagiario",{onchange:ev => {
-      const p = estagiarios().find(x => norm(x.nome) === norm(ev.target.value));
-      const m = membros().find(x => norm(x.nome) === norm(ev.target.value));
-      if(p){ a.estagiarioId = p.id; a.estId = p.numero || ""; a.estPatente = p.patente || a.estPatente; }
-      else if(m){ a.estagiarioId = ""; a.estId = m.rg || ""; a.estPatente = m.patente || a.estPatente; }
-      else a.estagiarioId = "";
+    const localizarPorNome = nomeDigitado => {
+      const nomeNormalizado = normCadastro(nomeDigitado);
+      const candidatosEst = estagiarios().filter(x => normCadastro(x.nome) === nomeNormalizado);
+      const candidatosMembros = membros().filter(x => normCadastro(x.nome) === nomeNormalizado);
+      if(candidatosEst.length === 1){
+        const p = candidatosEst[0];
+        a.estagiarioId = p.id;
+        a.estagiarioPersonagemId = String(p.cpf || "").trim();
+        a.estId = String(p.cpf || "").trim();
+        a.estagiarioNumero = String(p.numero || "").trim();
+        a.estPatente = p.patente || a.estPatente;
+        if(!a.estagiarioPersonagemId) alert("Este cadastro de estagiário está sem ID do personagem. Corrija o ID na ficha antes de registrar a avaliação.");
+      } else if(candidatosEst.length > 1){
+        a.estagiarioId = ""; a.estagiarioPersonagemId = ""; a.estagiarioNumero = ""; a.estId = "";
+        alert("Há mais de um cadastro de estágio com esse nome. Informe o ID do personagem para identificar corretamente o estagiário.");
+      } else if(candidatosMembros.length === 1){
+        const m = candidatosMembros[0];
+        const perfil = estagiarios().filter(x => String(x.id) === String(m.estagiarioId || "") || chaveIdentificador(x.cpf) === chaveIdentificador(m.rg));
+        a.estagiarioId = perfil.length === 1 ? perfil[0].id : "";
+        a.estagiarioPersonagemId = String(m.rg || perfil[0]?.cpf || "").trim();
+        a.estId = a.estagiarioPersonagemId;
+        a.estagiarioNumero = String(perfil[0]?.numero || m.estagiarioNumero || "").trim();
+        a.estPatente = m.patente || a.estPatente;
+      } else {
+        a.estagiarioId = ""; a.estagiarioPersonagemId = ""; a.estagiarioNumero = ""; a.estId = "";
+      }
       desenhar();
-    }});
+    };
+    const nome = entrada(a,"estagiario",{oninput:ev => {
+      a.estagiario = ev.target.value;
+      a.estagiarioId = ""; a.estagiarioPersonagemId = ""; a.estagiarioNumero = ""; a.estId = "";
+    },onchange:ev => localizarPorNome(ev.target.value.trim())});
     nome.setAttribute("list","nomes-estagiarios");
+    const idPersonagem = entrada(a,"estId",{placeholder:"ID do personagem na cidade",inputMode:"numeric",oninput:ev => {
+      a.estId = ev.target.value;
+      a.estagiarioPersonagemId = ev.target.value.trim();
+      a.estagiarioId = "";
+      a.estagiarioNumero = "";
+    }});
     corpo = [titulo("2. Identificação do estagiário"),
+      el("p",{className:"meta",textContent:"A avaliação é vinculada ao ID do personagem (boneco/passaporte), que é a identificação permanente do histórico. O número de inscrição é apenas informativo e pode ser alterado sem transferir avaliações para outra pessoa."}),
       rotulo("Nome e sobrenome do estagiário *",nome),
       el("datalist",{id:"nomes-estagiarios"}, nomes.map(n => el("option",{value:n}))),
-      rotulo("Número / ID do estagiário",entrada(a,"estId")),
+      rotulo("ID do personagem (ID na cidade/passaporte) *",idPersonagem),
+      rotulo("Número de inscrição (apenas referência)",entrada(a,"estagiarioNumero",{placeholder:"Número de inscrição, se aplicável"})),
       rotulo("Patente do estagiário *",escolha(a,"estPatente",patentes()))];
   }
   if(e === 2){
@@ -2044,12 +2083,23 @@ function formulario(){
     for(const i of etapas){ const erro = faltando(a,i); if(erro){ a.etapa = i; desenhar(); return alert(erro); } }
     ev.target.disabled = true;
     const {etapa, ...v} = a;
-    // Revalida o vínculo no momento do envio. Isso cobre nome digitado manualmente,
-    // seleção por datalist e registros criados antes do vínculo estável.
+    // A identidade da avaliação é sempre o ID do personagem (boneco/passaporte).
+    // O número de inscrição é armazenado apenas como referência e nunca participa da vinculação.
+    v.estagiarioPersonagemId = String(v.estagiarioPersonagemId || v.estId || "").trim();
+    v.estId = v.estagiarioPersonagemId;
+    if(!v.estagiarioPersonagemId){
+      a.etapa = 1; avaliacao = a; enviado = false; desenhar();
+      return alert("Informe o ID do personagem antes de enviar. O histórico não pode ser vinculado pelo número de inscrição.");
+    }
     const estagiarioVinculado = resolverEstagiarioDoPTR(v);
     if(estagiarioVinculado){
       v.estagiarioId = estagiarioVinculado.id;
-      if(!String(v.estId || "").trim()) v.estId = estagiarioVinculado.numero || estagiarioVinculado.cpf || "";
+      v.estagiarioPersonagemId = String(estagiarioVinculado.cpf || v.estagiarioPersonagemId).trim();
+      v.estId = v.estagiarioPersonagemId;
+      v.estagiarioNumero = String(estagiarioVinculado.numero || v.estagiarioNumero || "").trim();
+    } else {
+      // Mantém o ID de personagem mesmo se o cadastro ainda não estiver na aba Estagiários.
+      v.estagiarioId = "";
     }
     if(!admin && membroAprovado && acessoMembro && v.foiAvaliado === "Sim"){
       v.avPatente = acessoMembro.patente || "";
@@ -2584,35 +2634,52 @@ const dataMaisRecente = registros => registros.map(x => x.data).filter(Boolean).
 const registroFoiAvaliado = r => r.foiAvaliado ? r.foiAvaliado === "Sim" : (typeof r.media === "number" || media(r.notas) !== null);
 const mediaRegistro = r => typeof r.media === "number" ? r.media : media(r.notas);
 function resolverEstagiarioDoPTR(r, todos = estagiarios()){
+  // REGRA ATUAL: o ID do personagem é a chave de identidade das avaliações.
+  // Nunca comparar número de inscrição com ID do personagem.
+  const idPersonagemNovo = chaveIdentificador(r?.estagiarioPersonagemId || r?.personagemId || "");
+  if(idPersonagemNovo){
+    const porPersonagem = todos.filter(x => chaveIdentificador(x.cpf) === idPersonagemNovo);
+    return porPersonagem.length === 1 ? porPersonagem[0] : null;
+  }
+
+  // Compatibilidade com avaliações antigas que já guardavam a chave interna do cadastro.
   const idVinculo = String(r?.estagiarioId || "").trim();
   if(idVinculo){
-    // O vínculo estável continua sendo a primeira fonte de verdade.
     const porChave = todos.find(x => String(x.id) === idVinculo);
     if(porChave) return porChave;
-    // Algumas versões antigas gravavam o ID do membro do Quadro, não a chave
-    // do cadastro de estágio. Recupera o vínculo quando ele ainda existe.
+    // Versões antigas podiam guardar o ID interno do membro no Quadro.
     const membro = membros().find(x => String(x.id) === idVinculo);
     if(membro?.estagiarioId){
       const peloMembro = todos.find(x => String(x.id) === String(membro.estagiarioId));
       if(peloMembro) return peloMembro;
     }
-    // Se a chave guardada não existe mais (cadastro recriado/migrado), tenta
-    // recuperar pelo número/ID antigo e, por último, pelo nome sem acentos.
   }
 
-  const idsRegistro = [r?.estagiarioNumero, r?.estId, r?.passaporte, r?.cpf, r?.idJogador]
-    .map(chaveUnica).filter(Boolean);
-  if(idsRegistro.length){
-    const porIdentificador = todos.filter(x => [x.numero, x.cpf]
-      .map(chaveUnica).filter(Boolean).some(id => idsRegistro.includes(id)));
-    if(porIdentificador.length === 1) return porIdentificador[0];
-    if(porIdentificador.length > 1){
+  // Recuperação de registros legados: compara identificadores de personagem apenas com o ID do boneco.
+  const idsPersonagem = [r?.estId, r?.passaporte, r?.cpf, r?.idJogador]
+    .map(chaveIdentificador).filter(Boolean);
+  if(idsPersonagem.length){
+    const porIdPersonagem = todos.filter(x => idsPersonagem.includes(chaveIdentificador(x.cpf)));
+    if(porIdPersonagem.length === 1) return porIdPersonagem[0];
+    if(porIdPersonagem.length > 1){
       const nomeRegistro = normCadastro(r?.estagiario);
-      const porIdENome = nomeRegistro ? porIdentificador.filter(x => normCadastro(x.nome) === nomeRegistro) : [];
+      const porIdENome = nomeRegistro ? porIdPersonagem.filter(x => normCadastro(x.nome) === nomeRegistro) : [];
       return porIdENome.length === 1 ? porIdENome[0] : null;
     }
+
+    // Dados antigos preenchiam estId com o número de inscrição. Só recupera se
+    // número E nome completo coincidirem de forma única; número sozinho nunca vincula.
+    const inscricaoLegada = chaveUnica(r?.estId || r?.estagiarioNumero || "");
+    const nomeRegistro = normCadastro(r?.estagiario);
+    if(inscricaoLegada && nomeRegistro){
+      const legadoPorInscricaoENome = todos.filter(x => chaveUnica(x.numero) === inscricaoLegada && normCadastro(x.nome) === nomeRegistro);
+      if(legadoPorInscricaoENome.length === 1) return legadoPorInscricaoENome[0];
+    }
+    return null;
   }
 
+  // Último recurso para PTRs muito antigos sem qualquer ID: nome exato e único.
+  // Não usa número de inscrição e não associa nomes duplicados.
   const nomeRegistro = normCadastro(r?.estagiario);
   if(nomeRegistro){
     const porNome = todos.filter(x => normCadastro(x.nome) === nomeRegistro);
@@ -2853,7 +2920,7 @@ function telaControleEstagio(){
     return [titulo("Controle de Estágio · Relatório individual"),
       el("div",{className:"est-botoes"},botao("← Voltar aos relatórios",()=>{relatorioEstagiarioId=null;desenhar();})),
       el("div",{className:"card"},el("h3",{textContent:selecionado.nome+" · "+selecionado.patente}),
-        el("div",{className:"meta",textContent:`Inscrição ${selecionado.numero} · Pelotão ${selecionado.pelotao} · Status ${selecionado.status}`}),
+        el("div",{className:"meta",textContent:`ID do personagem ${selecionado.cpf || "—"} · Inscrição ${selecionado.numero} · Pelotão ${selecionado.pelotao} · Status ${selecionado.status}`}),
         el("div",{className:"kpis-est"},kpi("Total de PTRs",s.totalPTR),kpi("Total de avaliações",s.totalAvaliacoes),
           kpi("Média final",s.mediaFinal==null?"—":fmt(s.mediaFinal)),kpi("Último PTR",s.ultimaPTR?dataBR(s.ultimaPTR):"Sem PTR"))),
       titulo("Histórico cronológico"),
@@ -2880,7 +2947,7 @@ function telaControleEstagio(){
   };
   filtrar();
   area.append(t);
-  const busca=el("input",{type:"search",placeholder:"Buscar estagiário por nome, inscrição ou pelotão",value:buscaRelatorio,
+  const busca=el("input",{type:"search",placeholder:"Buscar estagiário por nome, ID do personagem, inscrição ou pelotão",value:buscaRelatorio,
     oninput:ev=>{buscaRelatorio=ev.target.value;filtrar();}});
   return [titulo("Controle de Estágio"),
     el("div",{className:"kpis-est"},kpi("Estagiários cadastrados",perfis.length),
