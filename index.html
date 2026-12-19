@@ -4896,6 +4896,101 @@ function telaEdital(){
   conteudo.push(form);
   return conteudo;
 }
+async function gerarImagemAprovadosEditalPNG(aprovados){
+  const largura = 1800, margem = 110, topo = 300, alturaLinha = 142;
+  const altura = Math.max(1050, topo + aprovados.length * alturaLinha + 190);
+  const canvas = document.createElement("canvas"); canvas.width = largura; canvas.height = altura;
+  const ctx = canvas.getContext("2d");
+  const grad = ctx.createLinearGradient(0,0,largura,altura);
+  grad.addColorStop(0,"#101512"); grad.addColorStop(.55,"#182019"); grad.addColorStop(1,"#090d0b");
+  ctx.fillStyle=grad; ctx.fillRect(0,0,largura,altura);
+  ctx.strokeStyle="#c9a94d"; ctx.lineWidth=5; ctx.strokeRect(34,34,largura-68,altura-68);
+  ctx.strokeStyle="rgba(225,194,105,.35)"; ctx.lineWidth=2; ctx.strokeRect(52,52,largura-104,altura-104);
+  // textura geométrica discreta
+  ctx.fillStyle="rgba(211,177,83,.045)";
+  for(let x=80;x<largura;x+=70) for(let y=80;y<altura;y+=70) ctx.fillRect(x,y,2,2);
+  try {
+    const logo = new Image(); logo.src = BRASAO;
+    await new Promise((resolve,reject)=>{logo.onload=resolve;logo.onerror=reject;});
+    const maxW=190,maxH=155,scale=Math.min(maxW/logo.naturalWidth,maxH/logo.naturalHeight);
+    ctx.drawImage(logo,largura/2-logo.naturalWidth*scale/2,78,logo.naturalWidth*scale,logo.naturalHeight*scale);
+  } catch(e){ console.warn("Logo ROTA não carregou para a convocação:",e); }
+  ctx.textAlign="center"; ctx.fillStyle="#d8c17b"; ctx.font="600 25px Arial"; ctx.letterSpacing="8px";
+  ctx.fillText("1º BATALHÃO DE POLÍCIA DE CHOQUE",largura/2,270);
+  ctx.fillStyle="#f4d46e"; ctx.font="900 57px Arial"; ctx.letterSpacing="3px";
+  ctx.fillText("EDITAL DE TRANSFERÊNCIA",largura/2,350);
+  ctx.fillStyle="#f3f0e6"; ctx.font="700 37px Arial"; ctx.letterSpacing="1px";
+  ctx.fillText("RELAÇÃO OFICIAL DE CANDIDATOS APROVADOS",largura/2,410);
+  ctx.fillStyle="#c7c1ad"; ctx.font="24px Arial"; ctx.letterSpacing="0px";
+  ctx.fillText("CONVOCAÇÃO · 1º BPCHQ ROTA",largura/2,460);
+  let y=topo+230;
+  aprovados.forEach((a,i)=>{
+    const x=margem, w=largura-margem*2, h=alturaLinha-18;
+    ctx.fillStyle=i%2?"rgba(255,255,255,.045)":"rgba(202,169,77,.09)";
+    ctx.beginPath(); ctx.roundRect(x,y,w,h,16); ctx.fill();
+    ctx.strokeStyle="rgba(215,184,102,.55)"; ctx.lineWidth=2; ctx.stroke();
+    ctx.textAlign="left"; ctx.fillStyle="#e4c86e"; ctx.font="700 23px Arial";
+    ctx.fillText(String(i+1).padStart(2,"0"),x+28,y+51);
+    ctx.fillStyle="#fffdf6"; ctx.font="800 34px Arial";
+    ctx.fillText(String(a.ic?.nome||"Candidato sem nome").toUpperCase(),x+100,y+54);
+    ctx.fillStyle="#d8d1bf"; ctx.font="25px Arial";
+    ctx.fillText("PATENTE: "+(a.ic?.patenteAtual||"Não informada"),x+100,y+99);
+    ctx.textAlign="right"; ctx.fillStyle="#e4c86e"; ctx.font="700 27px Arial";
+    ctx.fillText("RG / ID: "+(a.ic?.rg||"Não informado"),x+w-30,y+78);
+    y+=alturaLinha;
+  });
+  const data = new Date();
+  ctx.textAlign="center"; ctx.fillStyle="#d7cda9"; ctx.font="22px Arial";
+  ctx.fillText("PUBLICADO EM "+data.toLocaleDateString("pt-BR"),largura/2,altura-125);
+  ctx.fillStyle="#e5c96f"; ctx.font="700 25px Arial";
+  ctx.fillText("COMANDO DO 1º BPCHQ — ROTA",largura/2,altura-82);
+  ctx.fillStyle="rgba(255,255,255,.48)"; ctx.font="17px Arial";
+  ctx.fillText("DOCUMENTO DE DIVULGAÇÃO · ROLEPLAY",largura/2,altura-52);
+  const blob=await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(new Error("Falha ao gerar PNG.")),"image/png"));
+  const url=URL.createObjectURL(blob); const link=document.createElement("a");
+  link.href=url; link.download="1BPChq_ROTA_Aprovados_Edital_"+data.toISOString().slice(0,10)+".png";
+  document.body.appendChild(link); link.click(); link.remove(); setTimeout(()=>URL.revokeObjectURL(url),1500);
+  return await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(blob);});
+}
+function telaAprovadosEdital(){
+  if(!admin) return [titulo("Aprovados no Edital"),vazio("Acesso restrito à Administração.")];
+  if(erroInscricoesEdital) return [titulo("Aprovados no Edital"),vazio("Não foi possível carregar as inscrições. Confira as regras do Firebase.")];
+  const aprovados=Object.entries(inscricoesEditalOnline||{}).map(([id,v])=>({id,...(v||{})})).filter(x=>x.status==="Aprovada").sort((a,b)=>(b.revisadoEm||b.criado||0)-(a.revisadoEm||a.criado||0));
+  const assinatura=aprovados.map(x=>x.id).sort().join("|");
+  const publicar=async()=>{
+    if(!aprovados.length) return alert("Ainda não existem candidatos aprovados no Edital.");
+    if(!confirm(`Gerar a imagem oficial com ${aprovados.length} aprovado(s), baixar o PNG e publicar automaticamente um aviso na página inicial?`)) return;
+    try{
+      const imagem=await gerarImagemAprovadosEditalPNG(aprovados);
+      const linhas=aprovados.map((x,i)=>`${i+1}. ${x.ic?.nome||"Nome não informado"} — ${x.ic?.patenteAtual||"Patente não informada"} — RG/ID: ${x.ic?.rg||"Não informado"}`);
+      const avisoExistente=avisos().find(a=>a.editalConvocacao===true && a.editalConvocacaoAssinatura===assinatura);
+      const id=avisoExistente?.id||novoId();
+      const aviso={titulo:"APROVAÇÃO DE TRANSFERÊNCIA — 1º BPCHQ ROTA",texto:"O Comando do 1º BPChq ROTA torna pública a relação de candidatos aprovados no Edital de Transferência.\n\n"+linhas.join("\n")+"\n\nOs candidatos relacionados estão aprovados conforme análise administrativa. Orientações para apresentação e integração serão repassadas pelos canais oficiais da unidade.",urgente:false,imagem,data:Date.now(),editalConvocacao:true,editalConvocacaoAssinatura:assinatura};
+      if(!await salvar("avisos/"+id,aviso,{log:false})) return alert("O PNG foi baixado, mas não foi possível publicar o aviso. Confira as permissões do Firebase.");
+      registrarLog({categoria:"AVISOS",acao:"CRIOU",caminho:"avisos/"+id,descricao:`Publicou convocação de Edital com ${aprovados.length} aprovado(s).`}).catch(()=>{});
+      alert(avisoExistente?"PNG gerado e aviso de aprovação atualizado.":"PNG gerado e aviso de aprovação publicado automaticamente em Avisos.");
+      if(aba==="admin"&&secao==="Aprovados no Edital") desenhar();
+    }catch(e){alert("Não foi possível gerar/publicar a convocação: "+(e?.message||e));}
+  };
+  const cards=aprovados.map((x,i)=>{
+    const topo=el("div",{className:"topo-nota"},
+      el("div",{},el("h3",{textContent:x.ic?.nome||"Candidato sem nome"}),
+        el("p",{className:"meta",textContent:`Aprovado em ${x.revisadoEm?new Date(x.revisadoEm).toLocaleDateString("pt-BR"):"data não informada"}`})),
+      el("span",{className:"edital-status",textContent:"Aprovado"}));
+    const dados=el("section",{className:"edital-dados"},
+      el("p",{},el("b",{textContent:"Patente: "}),x.ic?.patenteAtual||"Não informada"),
+      el("p",{},el("b",{textContent:"RG / ID: "}),x.ic?.rg||"Não informado"),
+      el("p",{},el("b",{textContent:"Protocolo: "}),String(x.id).toUpperCase()));
+    return el("article",{className:"card"},topo,el("div",{className:"edital-candidato"},dados));
+  });
+  return [titulo("Aprovados no Edital"),
+    el("p",{className:"meta",textContent:"Relação dos candidatos cuja inscrição está com status Aprovada. A publicação gera um PNG e cria ou atualiza automaticamente o aviso oficial."}),
+    el("div",{className:"pills"},el("span",{className:"pill ok"},`${aprovados.length} aprovado(s)`)),
+    el("div",{className:"acoes"},botao("Gerar imagem de aprovados",publicar,"pri")),
+    aprovados.length?cards:vazio("Nenhuma inscrição foi aprovada até o momento.")
+  ];
+}
+
 function telaInscricoesEdital(){
   if(!admin) return [titulo("Inscrições do Edital"),vazio("Acesso restrito à Administração.")];
   if(erroInscricoesEdital) return [titulo("Inscrições do Edital"),vazio("Não foi possível carregar as inscrições. Confira as regras do Firebase.")];
@@ -4955,7 +5050,8 @@ const GRUPOS_ADMIN = [
     {nome:"Avisos",rota:"admin",secao:"Avisos"},
     {nome:"Solicitações de Cadastro",rota:"admin",secao:"Solicitações de Cadastro"},
     {nome:"Conferência de contas",rota:"admin",secao:"Conferência de contas"},
-    {nome:"Inscrições do Edital",rota:"admin",secao:"Inscrições do Edital"}
+    {nome:"Inscrições do Edital",rota:"admin",secao:"Inscrições do Edital"},
+    {nome:"Aprovados no Edital",rota:"admin",secao:"Aprovados no Edital"}
   ]},
   {nome:"Configurações",descricao:"Patentes, regulamento, rodapé e auditoria do sistema.",itens:[
     {nome:"Patentes",rota:"admin",secao:"Patentes"},
@@ -5207,7 +5303,8 @@ const telas = {
       Logs: telaLogs,
       "Solicitações de Cadastro": telaSolicitacoesCadastro,
       "Conferência de contas": telaConferenciaContasMembros,
-      "Inscrições do Edital": telaInscricoesEdital
+      "Inscrições do Edital": telaInscricoesEdital,
+      "Aprovados no Edital": telaAprovadosEdital
     };
     return secao === "Painel" ? partes.Painel() : [navegacaoAdministrativa(), partes[secao]()];
   }
@@ -5423,7 +5520,7 @@ async function iniciar(){
           if(nova) notificarNovaInscricaoEdital(nova);
         }
         primeiraLeituraEdital = false;
-        if(aba === "admin" && secao === "Inscrições do Edital" && !document.activeElement?.matches("INPUT,TEXTAREA,SELECT")) desenhar();
+        if(aba === "admin" && ["Inscrições do Edital","Aprovados no Edital"].includes(secao) && !document.activeElement?.matches("INPUT,TEXTAREA,SELECT")) desenhar();
       },()=>{erroInscricoesEdital=true;if(aba === "admin" && secao === "Inscrições do Edital") desenhar();});
       if(podeAutorizarExclusoes()) refSolicitacoesExclusao.on("value", s => {
         const anterior = solicitacoesExclusaoOnline, novo = s.val() || {};
