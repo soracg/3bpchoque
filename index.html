@@ -1251,6 +1251,12 @@ button.quadro-exportar:disabled{opacity:.65;cursor:progress;transform:none}
 .edital-form .edital-acoes{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
 .edital-sucesso{border-color:rgba(111,208,140,.42);background:linear-gradient(145deg,rgba(22,70,42,.24),rgba(12,12,10,.96))}
 .edital-status{display:inline-flex;padding:4px 9px;border:1px solid var(--line);border-radius:3px;color:var(--gold);font:600 11px 'Share Tech Mono',monospace;text-transform:uppercase;letter-spacing:1px}
+.edital-controle-status{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-top:16px;padding:12px 14px;border:1px solid rgba(252,196,12,.22);border-radius:4px;background:rgba(252,196,12,.035)}
+.edital-controle-status p{margin:6px 0 0;max-width:900px;color:var(--dim);font-size:14px}
+.edital-controle-status.fechado{border-color:rgba(232,112,112,.38);background:rgba(120,24,24,.10)}
+.edital-controle-status.indisponivel{border-color:rgba(232,112,112,.38)}
+.edital-controle-status .acoes{margin:0}
+
 .edital-candidato{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0}
 .edital-dados{border:1px solid var(--line);border-radius:4px;padding:12px;background:rgba(255,255,255,.018);min-width:0}
 .edital-dados h4{font:600 14px Oswald,sans-serif;letter-spacing:1.5px;color:var(--gold);margin-bottom:7px}
@@ -1458,6 +1464,7 @@ let solicitacoesOnline = {}, erroSolicitacoes = false, filtroSolicitacoes = "Pen
 let solicitacoesExclusaoOnline = {}, refSolicitacoesExclusao = null, primeiraLeituraExclusoes = true, erroSolicitacoesExclusao = false;
 let inscricoesEditalOnline = {}, erroInscricoesEdital = false, filtroInscricoesEdital = "Recebida", refInscricoesEdital = null, primeiraLeituraEdital = true;
 let mostrarFormularioEdital = false, editalInscricaoEnviada = false, ultimoProtocoloEdital = "";
+let editalConfigOnline = {aberto:true}, editalConfigCarregado = false, erroEditalConfig = false;
 let refMeuAcesso = null, refMeuPedido = null, refTodosAcessosMembros = null, acessosMembrosOnline = {}, erroAcessosMembros = false, filtroConferenciaContas = "Sem conta", buscaConferenciaContas = "", sincronizarAcessoMembro = null, sincronizarTodasPermissoes = null;
 let gravar, entrar, sair, enviarSolicitacaoCadastro, aprovarSolicitacaoCadastro, recusarSolicitacaoCadastro, liberarReenvioCadastro, atualizarStatusMembro; 
 
@@ -4807,6 +4814,8 @@ function notificarNovaInscricaoEdital(inscricao){
   }
 }
 async function salvarNovaInscricaoEdital(registro){
+  if(!editalConfigCarregado || erroEditalConfig || editalConfigOnline?.aberto === false)
+    throw new Error("Este edital consta como fechado. As inscrições não estão sendo recebidas. Caso tenha ocorrido algum erro, entre em contato com o Comando e Subcomando da ROTA.");
   if(DEMO){
     const id = novoId();
     inscricoesEditalOnline[id] = {...registro,id};
@@ -4830,6 +4839,52 @@ async function atualizarInscricaoEdital(id,alteracoes){
   registrarLog({categoria:"SISTEMA",acao:"ALTEROU CONFIGURAÇÃO",caminho:"editalInscricoes/"+id,
     descricao:`Atualizou a inscrição do Edital de ${alteracoes.status || "candidato"}.`}).catch(()=>{});
 }
+const MENSAGEM_EDITAL_FECHADO = "Este edital consta como fechado e não está recebendo novas inscrições. Caso tenha ocorrido algum erro, entre em contato com o Comando e Subcomando da ROTA.";
+async function alterarStatusEdital(aberto){
+  if(!admin) return alert("Somente a Administração pode alterar a situação do Edital.");
+  if(!editalConfigCarregado || erroEditalConfig) return alert("Não foi possível confirmar o status atual do Edital. Confira a conexão e as regras do Firebase.");
+  const acao = aberto ? "reabrir" : "fechar";
+  if(!confirm(`Confirmar ${acao} o Edital?\n\n${aberto ? "Novas inscrições voltarão a ser recebidas." : "Novas inscrições serão bloqueadas imediatamente."}`)) return;
+  const novo = {aberto:!!aberto,atualizadoEm:Date.now(),atualizadoPor:autorAtual()?.nome || "Administração"};
+  try{
+    if(DEMO){
+      editalConfigOnline = novo;
+      try { localStorage.setItem("bpchoque_edital_config_demo",JSON.stringify(novo)); } catch(e){}
+    } else {
+      await firebase.database().ref("editalConfig").set(novo);
+      editalConfigOnline = novo;
+    }
+    editalConfigCarregado = true; erroEditalConfig = false;
+    if(!aberto) mostrarFormularioEdital = false;
+    desenhar();
+    alert(aberto ? "Edital reaberto. As inscrições estão liberadas." : "Edital fechado. Novas inscrições foram bloqueadas.");
+    if(admin) registrarLog({categoria:"SISTEMA",acao:"ALTEROU CONFIGURAÇÃO",caminho:"editalConfig",descricao:`${aberto ? "Reabriu" : "Fechou"} o Edital.`}).catch(()=>{});
+  }catch(e){
+    alert("Não foi possível alterar o status do Edital: "+(e?.message || e)+". Verifique as regras do Firebase.");
+  }
+}
+function painelStatusEdital(){
+  let estado, mensagem, classe="";
+  if(!editalConfigCarregado){
+    estado="Verificando status"; mensagem="Aguarde enquanto o site confirma se o Edital está aberto para inscrições."; classe="indisponivel";
+  } else if(erroEditalConfig){
+    estado="Inscrições temporariamente indisponíveis"; mensagem="Não foi possível verificar a situação do Edital. Por segurança, o formulário está bloqueado. Caso tenha ocorrido algum erro, entre em contato com o Comando e Subcomando da ROTA."; classe="indisponivel";
+  } else if(editalConfigOnline?.aberto === false){
+    estado="Edital fechado"; mensagem=MENSAGEM_EDITAL_FECHADO; classe="fechado";
+  } else {
+    estado="Inscrições abertas"; mensagem="O Edital está recebendo novas inscrições.";
+  }
+  const conteudo = el("div",{},el("span",{className:"edital-status",textContent:estado}),el("p",{textContent:mensagem}));
+  const acoes = admin && editalConfigCarregado && !erroEditalConfig
+    ? el("div",{className:"acoes"},botao(editalConfigOnline?.aberto === false ? "Reabrir Edital" : "Fechar Edital",()=>alterarStatusEdital(editalConfigOnline?.aberto === false),editalConfigOnline?.aberto === false ? "pri" : ""))
+    : null;
+  return el("div",{className:"edital-controle-status"+(classe ? " "+classe : "")},conteudo,acoes);
+}
+function tentarAbrirFormularioEdital(){
+  if(!editalConfigCarregado || erroEditalConfig){ alert("Não foi possível verificar se o Edital está aberto. O formulário está indisponível no momento. Caso tenha ocorrido algum erro, entre em contato com o Comando e Subcomando da ROTA."); return; }
+  if(editalConfigOnline?.aberto === false){ alert(MENSAGEM_EDITAL_FECHADO); return; }
+  mostrarFormularioEdital = true; desenhar();
+}
 function telaEdital(){
   if(editalInscricaoEnviada) return [
     titulo("Edital de ingresso"),
@@ -4846,11 +4901,17 @@ function telaEdital(){
       el("span",{className:"edital-kicker",textContent:"1º BPChq ROTA · Processo seletivo"}),
       el("h3",{textContent:"Edital de ingresso"}),
       el("p",{textContent:"Preencha a inscrição com informações verdadeiras e completas. OOC significa “fora do personagem” e se refere a você como pessoa, na vida real — não ao personagem que interpreta na cidade. Esses dados são utilizados exclusivamente para a avaliação administrativa da candidatura e não serão exibidos publicamente."}),
-      el("div",{className:"acoes"},botao(mostrarFormularioEdital ? "Fechar formulário" : "Enviar inscrição",()=>{mostrarFormularioEdital=!mostrarFormularioEdital;desenhar();},"pri")))
+      painelStatusEdital(),
+      editalConfigCarregado && !erroEditalConfig && editalConfigOnline?.aberto !== false
+        ? el("div",{className:"acoes"},botao(mostrarFormularioEdital ? "Fechar formulário" : "Enviar inscrição",()=>{if(mostrarFormularioEdital){mostrarFormularioEdital=false;desenhar();}else tentarAbrirFormularioEdital();},"pri"))
+        : null)
   ];
-  if(!mostrarFormularioEdital) return conteudo;
+  if(!mostrarFormularioEdital || !editalConfigCarregado || erroEditalConfig || editalConfigOnline?.aberto === false) return conteudo;
   const form = el("form",{className:"edital-form card",onsubmit:async e=>{
     e.preventDefault();
+    if(!editalConfigCarregado || erroEditalConfig || editalConfigOnline?.aberto === false){
+      mostrarFormularioEdital = false; desenhar(); alert(MENSAGEM_EDITAL_FECHADO); return;
+    }
     const fd = new FormData(e.currentTarget);
     if(String(fd.get("site") || "").trim()) return;
     const val = n => String(fd.get(n) || "").trim();
@@ -5363,6 +5424,8 @@ async function iniciar(){
     document.getElementById("demo").hidden = false;
     try { Object.assign(dados, JSON.parse(localStorage.getItem("bpchoque_demo")) || {}); } catch(e){}
     try { inscricoesEditalOnline = JSON.parse(localStorage.getItem("bpchoque_edital_demo")) || {}; } catch(e) { inscricoesEditalOnline = {}; }
+    try { editalConfigOnline = JSON.parse(localStorage.getItem("bpchoque_edital_config_demo")) || {aberto:true}; } catch(e) { editalConfigOnline = {aberto:true}; }
+    editalConfigCarregado = true; erroEditalConfig = false;
     gravar = async (caminho, valor) => {
       const partes = caminho.split("/"), fim = partes.pop();
       let o = dados; for(const p of partes) o = o[p] ??= {};
@@ -5385,6 +5448,19 @@ async function iniciar(){
     document.head.append(el("script",{src:base+m+"-compat.js",onload:ok,onerror:erro})));
   firebase.initializeApp(CFG);
   const db = firebase.database();
+  // O status é público para leitura (somente o booleano de abertura) e administradores podem alterá-lo.
+  db.ref("editalConfig").on("value", s => {
+    editalConfigOnline = s.val() || {aberto:true};
+    if(typeof editalConfigOnline.aberto !== "boolean") editalConfigOnline = {aberto:true};
+    editalConfigCarregado = true; erroEditalConfig = false;
+    if(aba === "edital"){
+      if(editalConfigOnline.aberto === false) mostrarFormularioEdital = false;
+      redesenhar();
+    }
+  }, () => {
+    erroEditalConfig = true; editalConfigCarregado = true;
+    if(aba === "edital") { mostrarFormularioEdital = false; redesenhar(); }
+  });
   atualizarStatusMembro = async () => {
     const u = firebase.auth().currentUser;
     if(!u) return;
