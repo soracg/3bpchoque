@@ -4897,8 +4897,16 @@ function telaEdital(){
   return conteudo;
 }
 async function gerarImagemAprovadosEditalPNG(aprovados){
-  const largura = 1800, margem = 110, topo = 300, alturaLinha = 142;
-  const altura = Math.max(1050, topo + aprovados.length * alturaLinha + 190);
+  const largura = 1800, margem = 110, topoLista = 530, alturaLinha = 142, alturaCartao = 124;
+  // Calcula o fim real dos cartões antes de posicionar o rodapé.
+  // Isso evita que a moldura inferior ou o rodapé cubram o último aprovado.
+  const fimLista = aprovados.length
+    ? topoLista + (aprovados.length - 1) * alturaLinha + alturaCartao
+    : topoLista;
+  const rodapeDataY = fimLista + 90;
+  const rodapeComandoY = rodapeDataY + 43;
+  const rodapeAvisoY = rodapeDataY + 74;
+  const altura = Math.max(1050, rodapeAvisoY + 80);
   const canvas = document.createElement("canvas"); canvas.width = largura; canvas.height = altura;
   const ctx = canvas.getContext("2d");
   const grad = ctx.createLinearGradient(0,0,largura,altura);
@@ -4923,29 +4931,28 @@ async function gerarImagemAprovadosEditalPNG(aprovados){
   ctx.fillText("RELAÇÃO OFICIAL DE CANDIDATOS APROVADOS",largura/2,410);
   ctx.fillStyle="#c7c1ad"; ctx.font="24px Arial"; ctx.letterSpacing="0px";
   ctx.fillText("CONVOCAÇÃO · 1º BPCHQ ROTA",largura/2,460);
-  let y=topo+230;
+  let y=topoLista;
   aprovados.forEach((a,i)=>{
-    const x=margem, w=largura-margem*2, h=alturaLinha-18;
+    const x=margem, w=largura-margem*2, h=alturaCartao;
     ctx.fillStyle=i%2?"rgba(255,255,255,.045)":"rgba(202,169,77,.09)";
     ctx.beginPath(); ctx.roundRect(x,y,w,h,16); ctx.fill();
     ctx.strokeStyle="rgba(215,184,102,.55)"; ctx.lineWidth=2; ctx.stroke();
     ctx.textAlign="left"; ctx.fillStyle="#e4c86e"; ctx.font="700 23px Arial";
     ctx.fillText(String(i+1).padStart(2,"0"),x+28,y+51);
-    ctx.fillStyle="#fffdf6"; ctx.font="800 34px Arial";
-    ctx.fillText(String(a.ic?.nome||"Candidato sem nome").toUpperCase(),x+100,y+54);
-    ctx.fillStyle="#d8d1bf"; ctx.font="25px Arial";
-    ctx.fillText("PATENTE: "+(a.ic?.patenteAtual||"Não informada"),x+100,y+99);
+    ctx.fillStyle="#fffdf6"; ctx.font="800 36px Arial";
+    // A convocação pública exibe somente nome e RG/ID; a patente permanece restrita à ficha administrativa.
+    ctx.fillText(String(a.ic?.nome||"Candidato sem nome").toUpperCase(),x+100,y+80);
     ctx.textAlign="right"; ctx.fillStyle="#e4c86e"; ctx.font="700 27px Arial";
-    ctx.fillText("RG / ID: "+(a.ic?.rg||"Não informado"),x+w-30,y+78);
+    ctx.fillText("RG / ID: "+(a.ic?.rg||"Não informado"),x+w-30,y+80);
     y+=alturaLinha;
   });
   const data = new Date();
   ctx.textAlign="center"; ctx.fillStyle="#d7cda9"; ctx.font="22px Arial";
-  ctx.fillText("PUBLICADO EM "+data.toLocaleDateString("pt-BR"),largura/2,altura-125);
+  ctx.fillText("PUBLICADO EM "+data.toLocaleDateString("pt-BR"),largura/2,rodapeDataY);
   ctx.fillStyle="#e5c96f"; ctx.font="700 25px Arial";
-  ctx.fillText("COMANDO DO 1º BPCHQ — ROTA",largura/2,altura-82);
+  ctx.fillText("COMANDO DO 1º BPCHQ — ROTA",largura/2,rodapeComandoY);
   ctx.fillStyle="rgba(255,255,255,.48)"; ctx.font="17px Arial";
-  ctx.fillText("DOCUMENTO DE DIVULGAÇÃO · ROLEPLAY",largura/2,altura-52);
+  ctx.fillText("DOCUMENTO DE DIVULGAÇÃO · ROLEPLAY",largura/2,rodapeAvisoY);
   const blob=await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(new Error("Falha ao gerar PNG.")),"image/png"));
   const url=URL.createObjectURL(blob); const link=document.createElement("a");
   link.href=url; link.download="1BPChq_ROTA_Aprovados_Edital_"+data.toISOString().slice(0,10)+".png";
@@ -4962,7 +4969,7 @@ function telaAprovadosEdital(){
     if(!confirm(`Gerar a imagem oficial com ${aprovados.length} aprovado(s), baixar o PNG e publicar automaticamente um aviso na página inicial?`)) return;
     try{
       const imagem=await gerarImagemAprovadosEditalPNG(aprovados);
-      const linhas=aprovados.map((x,i)=>`${i+1}. ${x.ic?.nome||"Nome não informado"} — ${x.ic?.patenteAtual||"Patente não informada"} — RG/ID: ${x.ic?.rg||"Não informado"}`);
+      const linhas=aprovados.map((x,i)=>`${i+1}. ${x.ic?.nome||"Nome não informado"} — RG/ID: ${x.ic?.rg||"Não informado"}`);
       const avisoExistente=avisos().find(a=>a.editalConvocacao===true && a.editalConvocacaoAssinatura===assinatura);
       const id=avisoExistente?.id||novoId();
       const aviso={titulo:"APROVAÇÃO DE TRANSFERÊNCIA — 1º BPCHQ ROTA",texto:"O Comando do 1º BPChq ROTA torna pública a relação de candidatos aprovados no Edital de Transferência.\n\n"+linhas.join("\n")+"\n\nOs candidatos relacionados estão aprovados conforme análise administrativa. Orientações para apresentação e integração serão repassadas pelos canais oficiais da unidade.",urgente:false,imagem,data:Date.now(),editalConvocacao:true,editalConvocacaoAssinatura:assinatura};
