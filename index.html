@@ -4897,7 +4897,7 @@ function telaEdital(){
   return conteudo;
 }
 async function gerarImagemAprovadosEditalPNG(aprovados){
-  const largura = 1800, margem = 110, topoLista = 530, alturaLinha = 142, alturaCartao = 124;
+  const largura = 1800, margem = 110, topoLista = 590, alturaLinha = 142, alturaCartao = 124;
   // Calcula o fim real dos cartões antes de posicionar o rodapé.
   // Isso evita que a moldura inferior ou o rodapé cubram o último aprovado.
   const fimLista = aprovados.length
@@ -4931,6 +4931,8 @@ async function gerarImagemAprovadosEditalPNG(aprovados){
   ctx.fillText("RELAÇÃO OFICIAL DE CANDIDATOS APROVADOS",largura/2,410);
   ctx.fillStyle="#c7c1ad"; ctx.font="24px Arial"; ctx.letterSpacing="0px";
   ctx.fillText("CONVOCAÇÃO · 1º BPCHQ ROTA",largura/2,460);
+  ctx.fillStyle="#f4d46e"; ctx.font="700 27px Arial";
+  ctx.fillText("APRESENTAÇÃO OBRIGATÓRIA NO BTA ATÉ 20/12/2026 ÀS 23H59",largura/2,520);
   let y=topoLista;
   aprovados.forEach((a,i)=>{
     const x=margem, w=largura-margem*2, h=alturaCartao;
@@ -4972,7 +4974,7 @@ function telaAprovadosEdital(){
       const linhas=aprovados.map((x,i)=>`${i+1}. ${x.ic?.nome||"Nome não informado"} — RG/ID: ${x.ic?.rg||"Não informado"}`);
       const avisoExistente=avisos().find(a=>a.editalConvocacao===true && a.editalConvocacaoAssinatura===assinatura);
       const id=avisoExistente?.id||novoId();
-      const aviso={titulo:"APROVAÇÃO DE TRANSFERÊNCIA — 1º BPCHQ ROTA",texto:"O Comando do 1º BPChq ROTA torna pública a relação de candidatos aprovados no Edital de Transferência.\n\n"+linhas.join("\n")+"\n\nOs candidatos relacionados estão aprovados conforme análise administrativa. Orientações para apresentação e integração serão repassadas pelos canais oficiais da unidade.",urgente:false,imagem,data:Date.now(),editalConvocacao:true,editalConvocacaoAssinatura:assinatura};
+      const aviso={titulo:"APROVAÇÃO DE TRANSFERÊNCIA — 1º BPCHQ ROTA",texto:"O Comando do 1º BPChq ROTA torna pública a relação de candidatos aprovados no Edital de Transferência.\n\n"+linhas.join("\n")+"\n\nAPRESENTAÇÃO OBRIGATÓRIA: todos os aprovados deverão comparecer ao BTA até o dia 20/12/2026, às 23h59.\n\nOs candidatos relacionados estão aprovados conforme análise administrativa. O não comparecimento dentro do prazo deverá ser justificado diretamente ao Comando.",urgente:false,imagem,data:Date.now(),editalConvocacao:true,editalConvocacaoAssinatura:assinatura};
       if(!await salvar("avisos/"+id,aviso,{log:false})) return alert("O PNG foi baixado, mas não foi possível publicar o aviso. Confira as permissões do Firebase.");
       registrarLog({categoria:"AVISOS",acao:"CRIOU",caminho:"avisos/"+id,descricao:`Publicou convocação de Edital com ${aprovados.length} aprovado(s).`}).catch(()=>{});
       alert(avisoExistente?"PNG gerado e aviso de aprovação atualizado.":"PNG gerado e aviso de aprovação publicado automaticamente em Avisos.");
