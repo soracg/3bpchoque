@@ -1358,10 +1358,11 @@ const PADRAO = {
 };
 const ABAS = {avisos:"Avisos",membros:"Quadro de membros",hierarquia:"Hierarquia",rso:"RSO",avaliar:"Avaliar estagiário",regulamento:"Regulamento",edital:"Edital",informacoes:"Informações",estagio:"Estágio",estagiarios:"Estagiários",controleEstagio:"Controle de Estágio",controleRso:"Controle de RSO",baixa:"Baixa",admin:"Administrativo",autorizacoesExclusao:"Autorizações de Exclusão"};
 const DEMO_LOGIN = {email:"admin@demo.com", senha:"choque123"};
-// Somente estas duas contas podem autorizar exclusões definitivas no Firebase.
+// Somente as contas autorizadoras podem autorizar exclusões definitivas no Firebase.
 const UID_AUTORIZADORES_EXCLUSAO = new Set([
   "3wcZgUGwFxW0cstdZQSAFDRocbj1",
-  "sutwQkk1SBa9j1OfPBkXlaccvgZ2"
+  "sutwQkk1SBa9j1OfPBkXlaccvgZ2",
+  "Sl1yZJNk5DcIHzaSzoPx69DAjLp1"
 ]);
 const podeAutorizarExclusoes = () => !!usuario && UID_AUTORIZADORES_EXCLUSAO.has(usuario.uid);
 const ehAdminOuAutorizador = () => admin || podeAutorizarExclusoes();
@@ -1664,7 +1665,7 @@ async function criarSolicitacaoExclusao(caminho, antes, extras = {}){
   return ref.key;
 }
 function telaSolicitacoesExclusao(){
-  if(!podeAutorizarExclusoes()) return [titulo("Autorizações de exclusão"),vazio("Acesso restrito ao proprietário e ao comandante autorizado.")];
+  if(!podeAutorizarExclusoes()) return [titulo("Autorizações de exclusão"),vazio("Acesso restrito às contas autorizadoras do Comando.")];
   const todos = lista(solicitacoesExclusaoOnline).sort((a,b) => (a.status === "Pendente" ? 0 : 1) - (b.status === "Pendente" ? 0 : 1) || (b.criado || 0) - (a.criado || 0));
   const pendentes = todos.filter(x => x.status === "Pendente");
   const cards = todos.map(x => {
@@ -1696,7 +1697,7 @@ function telaSolicitacoesExclusao(){
     cards.length ? cards : vazio("Nenhuma solicitação de exclusão foi registrada.")];
 }
 async function decidirSolicitacaoExclusao(id, aprovar){
-  if(!podeAutorizarExclusoes()) return alert("Somente as duas contas autorizadoras podem decidir sobre exclusões.");
+  if(!podeAutorizarExclusoes()) return alert("Somente as contas autorizadoras podem decidir sobre exclusões.");
   const req = solicitacoesExclusaoOnline[id];
   if(!req || req.status !== "Pendente") return alert("Esta solicitação já foi processada ou não está disponível.");
   let observacao = "";
@@ -5385,7 +5386,7 @@ function desenhar(){
   const abasAdmin = ["admin","estagio","estagiarios","controleEstagio","controleRso","baixa","autorizacoesExclusao"];
   const abasMembro = ["rso"];
   if(abasAdmin.includes(aba) && !admin){ destino = aba; aba = "login"; }
-  if(aba === "autorizacoesExclusao" && !podeAutorizarExclusoes()){ aba = "admin"; secao = "Painel"; alert("Esta área é exclusiva das duas contas autorizadoras."); }
+  if(aba === "autorizacoesExclusao" && !podeAutorizarExclusoes()){ aba = "admin"; secao = "Painel"; alert("Esta área é exclusiva das contas autorizadoras."); }
   if(abasMembro.includes(aba) && !admin && !membroAprovado){ destino = aba; aba = "login"; }
   if(aba === "avaliar" && !podeAvaliar()){
     if(!membroAprovado && !admin){ destino = "avaliar"; aba = "login"; }
