@@ -1576,6 +1576,30 @@ footer div:first-child{color:#aeb4ad}footer div+div{color:#c6b779}
 
 @media(max-width:1000px){.portal-shortcut-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){.portal-shortcut-grid{grid-template-columns:1fr}}
+
+/* ===== ROTA SFX: painel de áudio opcional ===== */
+#rota-audio-dock{position:fixed;right:18px;bottom:18px;z-index:900;font-family:Inter,Arial,sans-serif;color:#e8e5da}
+#rota-audio-trigger{display:flex;align-items:center;gap:9px;padding:10px 14px;border:1px solid rgba(230,197,106,.42);border-radius:999px;background:linear-gradient(145deg,rgba(25,32,30,.97),rgba(8,12,12,.98));box-shadow:0 10px 34px rgba(0,0,0,.42);color:#e9d28c;font:700 10px var(--tit,Oswald,sans-serif);letter-spacing:.13em;min-height:42px;backdrop-filter:blur(12px)}
+#rota-audio-trigger:hover{transform:translateY(-2px);border-color:#e6c56a;box-shadow:0 12px 36px rgba(0,0,0,.5),0 0 18px rgba(230,197,106,.12)}
+#rota-audio-trigger .rota-audio-led{width:7px;height:7px;border-radius:50%;background:#747b75;box-shadow:0 0 0 3px rgba(255,255,255,.045)}
+#rota-audio-dock.ativo #rota-audio-trigger .rota-audio-led{background:#d9bd68;box-shadow:0 0 10px rgba(230,197,106,.75),0 0 0 3px rgba(230,197,106,.12)}
+#rota-audio-panel{position:absolute;right:0;bottom:52px;width:min(330px,calc(100vw - 28px));padding:16px;border:1px solid rgba(230,197,106,.28);border-radius:14px;background:linear-gradient(155deg,rgba(24,31,29,.985),rgba(7,11,11,.99));box-shadow:0 18px 55px rgba(0,0,0,.58);backdrop-filter:blur(16px)}
+#rota-audio-panel[hidden]{display:none!important}
+.rota-audio-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:13px}
+.rota-audio-head strong{display:block;color:#f0d98d;font:700 14px var(--tit,Oswald,sans-serif);letter-spacing:.1em}
+.rota-audio-head small{display:block;margin-top:3px;color:#98a29a;font:500 10px var(--ui,Inter,sans-serif);letter-spacing:.04em}
+#rota-audio-close{min-height:28px;padding:4px 8px;border-radius:6px;font-size:10px}
+.rota-audio-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid rgba(255,255,255,.07)}
+.rota-audio-row label{color:#d8d8ce;font:600 11px var(--ui,Inter,sans-serif)}
+.rota-audio-row small{display:block;margin-top:3px;color:#8e9991;font:400 9px/1.45 var(--ui,Inter,sans-serif)}
+#rota-audio-panel input[type=checkbox]{width:17px;height:17px;min-height:0;accent-color:#d9bd68;flex:none}
+#rota-audio-panel input[type=range]{width:126px;min-height:0;height:20px;padding:0;accent-color:#d9bd68;background:transparent}
+.rota-audio-volume{display:flex;align-items:center;gap:8px}
+#rota-audio-volume-value{min-width:31px;color:#e7d28e;font:600 10px 'Share Tech Mono',monospace;text-align:right}
+#rota-audio-test{min-height:36px;width:100%;margin-top:12px;border-radius:7px;background:rgba(230,197,106,.1);border-color:rgba(230,197,106,.35);color:#ead58f;font-size:10px}
+.rota-audio-foot{margin-top:9px;color:#748078;font:400 9px/1.5 var(--ui,Inter,sans-serif);text-align:center}
+@media(max-width:600px){#rota-audio-dock{right:10px;bottom:10px}#rota-audio-trigger{min-height:40px;padding:9px 12px}#rota-audio-panel{bottom:48px}}
+
 </style>
 <script>try{document.documentElement.classList.add(sessionStorage.getItem("bpchoque_splash")?"sem-splash":"trava")}catch(e){document.documentElement.classList.add("trava")}</script>
 </head>
@@ -5511,9 +5535,9 @@ const telas = {
       ),
       el("div",{className:"portal-shortcut-grid"},
         el("button",{type:"button",className:"portal-shortcut",onclick:() => ir("membros")},el("span",{className:"portal-shortcut-index",textContent:"01"}),el("strong",{textContent:"Quadro de membros"}),el("small",{textContent:"Consulte o efetivo e suas funções."}),el("b",{textContent:"ABRIR →"})),
-        el("button",{type:"button",className:"portal-shortcut",onclick:() => ir("hierarquia")},el("span",{className:"portal-shortcut-index",textContent:"02"}),el("strong",{textContent:"Hierarquia"}),el("small",{textContent:"Consulte a estrutura de patentes."}),el("b",{textContent:"ABRIR →"})),
+        el("button",{type:"button",className:"portal-shortcut",onclick:() => ir("historia")},el("span",{className:"portal-shortcut-index",textContent:"02"}),el("strong",{textContent:"História da ROTA"}),el("small",{textContent:"Conheça as origens e tradições da unidade."}),el("b",{textContent:"ABRIR →"})),
         el("button",{type:"button",className:"portal-shortcut",onclick:() => ir("regulamento")},el("span",{className:"portal-shortcut-index",textContent:"03"}),el("strong",{textContent:"Regulamento"}),el("small",{textContent:"Acesse as normas da unidade."}),el("b",{textContent:"ABRIR →"})),
-        el("button",{type:"button",className:"portal-shortcut",onclick:() => ir("historia")},el("span",{className:"portal-shortcut-index",textContent:"04"}),el("strong",{textContent:"História da ROTA"}),el("small",{textContent:"Conheça as origens e tradições da unidade."}),el("b",{textContent:"ABRIR →"}))
+        el("button",{type:"button",className:"portal-shortcut",onclick:() => ir("hierarquia")},el("span",{className:"portal-shortcut-index",textContent:"04"}),el("strong",{textContent:"Hierarquia"}),el("small",{textContent:"Consulte a estrutura de patentes."}),el("b",{textContent:"ABRIR →"}))
       )
     );
     return [hero,atalhos,el("div",{className:"portal-notices-head"},titulo("Mural de comunicados"),el("span",{className:"portal-notices-count",textContent:`${a.length} publicação(ões)`})),a.length ? a.map(x => cartaoAviso(x)) : vazio("Nenhum aviso publicado.")];
@@ -5827,7 +5851,113 @@ const telas = {
   }
 };
 
-function ir(destino){ aba = destino; location.hash = destino; desenhar(); }
+
+/* ===== ROTA SFX: efeitos curtos, opcionais e sem autoplay ===== */
+const ROTA_AUDIO_KEY = "rota_audio_preferences_v1";
+let rotaAudioPrefs = {enabled:false, volume:0.32, immersive:false};
+let rotaAudioContext = null, rotaAudioMaster = null, rotaAmbientOsc = null, rotaAmbientGain = null;
+try {
+  const salvo = JSON.parse(localStorage.getItem(ROTA_AUDIO_KEY) || "null");
+  if(salvo && typeof salvo === "object") rotaAudioPrefs = {
+    enabled: salvo.enabled === true,
+    volume: Math.max(0, Math.min(1, Number(salvo.volume ?? 0.32))),
+    immersive: salvo.immersive === true
+  };
+} catch(e) {}
+function salvarPrefsAudio(){ try{ localStorage.setItem(ROTA_AUDIO_KEY,JSON.stringify(rotaAudioPrefs)); }catch(e){} }
+function obterAudioContexto(){
+  const AudioCtx = window.AudioContext || window.webkitAudioContext;
+  if(!AudioCtx) return null;
+  if(!rotaAudioContext){
+    rotaAudioContext = new AudioCtx();
+    rotaAudioMaster = rotaAudioContext.createGain();
+    rotaAudioMaster.gain.value = rotaAudioPrefs.volume * 0.22;
+    rotaAudioMaster.connect(rotaAudioContext.destination);
+  }
+  if(rotaAudioContext.state === "suspended") rotaAudioContext.resume().catch(()=>{});
+  return rotaAudioContext;
+}
+function tomROTA(frequencia, inicio, duracao, tipo="sine", intensidade=0.18, destino=rotaAudioMaster){
+  if(!rotaAudioContext || !destino) return;
+  const os = rotaAudioContext.createOscillator(), ganho = rotaAudioContext.createGain();
+  const t = rotaAudioContext.currentTime + inicio;
+  os.type = tipo; os.frequency.setValueAtTime(frequencia,t);
+  ganho.gain.setValueAtTime(0.0001,t);
+  ganho.gain.exponentialRampToValueAtTime(Math.max(0.0002,intensidade),t+0.012);
+  ganho.gain.exponentialRampToValueAtTime(0.0001,t+duracao);
+  os.connect(ganho); ganho.connect(destino); os.start(t); os.stop(t+duracao+0.025);
+}
+async function tocarSFXROTA(tipo="click"){
+  if(!rotaAudioPrefs.enabled) return;
+  const ctx = obterAudioContexto(); if(!ctx || !rotaAudioMaster) return;
+  rotaAudioMaster.gain.setTargetAtTime(rotaAudioPrefs.volume*0.22,ctx.currentTime,0.025);
+  if(tipo === "nav"){
+    tomROTA(620,0,0.065,"sine",0.12); tomROTA(840,0.075,0.075,"sine",0.10);
+  } else if(tipo === "confirm"){
+    tomROTA(520,0,0.075,"triangle",0.12); tomROTA(700,0.09,0.10,"sine",0.13);
+  } else if(tipo === "alert"){
+    tomROTA(420,0,0.11,"triangle",0.15); tomROTA(330,0.14,0.14,"triangle",0.13);
+  } else if(tipo === "startup"){
+    tomROTA(392,0,0.09,"sine",0.12); tomROTA(523,0.105,0.10,"sine",0.13); tomROTA(659,0.22,0.15,"sine",0.12);
+  } else {
+    tomROTA(760,0,0.035,"triangle",0.07);
+  }
+}
+function atualizarAmbienciaROTA(){
+  if(!rotaAudioContext || !rotaAudioMaster) return;
+  if(rotaAudioPrefs.enabled && rotaAudioPrefs.immersive){
+    if(!rotaAmbientOsc){
+      rotaAmbientOsc=rotaAudioContext.createOscillator();
+      rotaAmbientGain=rotaAudioContext.createGain();
+      const filtro=rotaAudioContext.createBiquadFilter(); filtro.type="lowpass"; filtro.frequency.value=105;
+      rotaAmbientOsc.type="triangle"; rotaAmbientOsc.frequency.value=48;
+      rotaAmbientGain.gain.value=0.0001;
+      rotaAmbientOsc.connect(filtro); filtro.connect(rotaAmbientGain); rotaAmbientGain.connect(rotaAudioMaster);
+      rotaAmbientOsc.start();
+    }
+    rotaAmbientGain.gain.setTargetAtTime(0.035,rotaAudioContext.currentTime,0.8);
+  } else if(rotaAmbientGain && rotaAudioContext){
+    rotaAmbientGain.gain.setTargetAtTime(0.0001,rotaAudioContext.currentTime,0.15);
+    const os=rotaAmbientOsc; rotaAmbientOsc=null; rotaAmbientGain=null;
+    setTimeout(()=>{try{os?.stop();}catch(e){}},700);
+  }
+}
+function inicializarAudioROTA(){
+  if(document.getElementById("rota-audio-dock")) return;
+  const dock=document.createElement("div"); dock.id="rota-audio-dock"; dock.className=rotaAudioPrefs.enabled?"ativo":"";
+  dock.innerHTML=`
+    <section id="rota-audio-panel" hidden aria-label="Configurações de áudio do sistema">
+      <div class="rota-audio-head"><div><strong>ÁUDIO DO SISTEMA</strong><small>IDENTIDADE SONORA · 1º BPCHQ ROTA</small></div><button type="button" id="rota-audio-close" aria-label="Fechar painel de áudio">FECHAR</button></div>
+      <div class="rota-audio-row"><div><label for="rota-audio-enabled">Efeitos sonoros</label><small>Cliques, navegação e sinais de interface.</small></div><input id="rota-audio-enabled" type="checkbox" ${rotaAudioPrefs.enabled?"checked":""}></div>
+      <div class="rota-audio-row"><div><label for="rota-audio-volume">Volume</label><small>Ajuste a intensidade dos efeitos.</small></div><div class="rota-audio-volume"><input id="rota-audio-volume" type="range" min="0" max="1" step="0.05" value="${rotaAudioPrefs.volume}"><span id="rota-audio-volume-value">${Math.round(rotaAudioPrefs.volume*100)}%</span></div></div>
+      <div class="rota-audio-row"><div><label for="rota-audio-immersive">Ambiência imersiva</label><small>Textura eletrônica grave, muito discreta e opcional.</small></div><input id="rota-audio-immersive" type="checkbox" ${rotaAudioPrefs.immersive?"checked":""} ${rotaAudioPrefs.enabled?"":"disabled"}></div>
+      <button type="button" id="rota-audio-test">TESTAR IDENTIDADE SONORA</button>
+      <p class="rota-audio-foot">O áudio só começa após sua ativação. Preferências salvas neste navegador.</p>
+    </section>
+    <button type="button" id="rota-audio-trigger" aria-expanded="false" aria-controls="rota-audio-panel"><span class="rota-audio-led" aria-hidden="true"></span><span>ÁUDIO DO SISTEMA</span><span aria-hidden="true">♫</span></button>`;
+  document.body.append(dock);
+  const panel=dock.querySelector("#rota-audio-panel"), trigger=dock.querySelector("#rota-audio-trigger"), enabled=dock.querySelector("#rota-audio-enabled"), volume=dock.querySelector("#rota-audio-volume"), volumeLabel=dock.querySelector("#rota-audio-volume-value"), immersive=dock.querySelector("#rota-audio-immersive");
+  const sync=()=>{dock.classList.toggle("ativo",rotaAudioPrefs.enabled);enabled.checked=rotaAudioPrefs.enabled;volume.value=String(rotaAudioPrefs.volume);volumeLabel.textContent=Math.round(rotaAudioPrefs.volume*100)+"%";immersive.checked=rotaAudioPrefs.immersive;immersive.disabled=!rotaAudioPrefs.enabled;};
+  trigger.addEventListener("click",()=>{panel.hidden=!panel.hidden;trigger.setAttribute("aria-expanded",String(!panel.hidden));});
+  dock.querySelector("#rota-audio-close").addEventListener("click",()=>{panel.hidden=true;trigger.setAttribute("aria-expanded","false");});
+  enabled.addEventListener("change",async()=>{
+    rotaAudioPrefs.enabled=enabled.checked;
+    if(rotaAudioPrefs.enabled){obterAudioContexto();salvarPrefsAudio();sync();await tocarSFXROTA("startup");atualizarAmbienciaROTA();}
+    else{rotaAudioPrefs.immersive=false;salvarPrefsAudio();atualizarAmbienciaROTA();sync();}
+  });
+  volume.addEventListener("input",()=>{rotaAudioPrefs.volume=Number(volume.value);volumeLabel.textContent=Math.round(rotaAudioPrefs.volume*100)+"%";if(rotaAudioMaster&&rotaAudioContext)rotaAudioMaster.gain.setTargetAtTime(rotaAudioPrefs.volume*0.22,rotaAudioContext.currentTime,0.03);salvarPrefsAudio();});
+  immersive.addEventListener("change",()=>{rotaAudioPrefs.immersive=immersive.checked;salvarPrefsAudio();if(rotaAudioPrefs.enabled)obterAudioContexto();atualizarAmbienciaROTA();});
+  dock.querySelector("#rota-audio-test").addEventListener("click",()=>{if(!rotaAudioPrefs.enabled){enabled.checked=true;enabled.dispatchEvent(new Event("change"));}else tocarSFXROTA("startup");});
+  document.addEventListener("click",evento=>{
+    const botao=evento.target?.closest?.("button");
+    if(!botao || botao.disabled || dock.contains(botao) || botao.closest("#nav") || botao.classList.contains("portal-shortcut") || botao.dataset.noSfx==="true") return;
+    tocarSFXROTA("click");
+  },true);
+  if(rotaAudioPrefs.enabled){sync(); /* não inicia som automaticamente; exige gesto explícito */}
+  else sync();
+}
+
+function ir(destino){ tocarSFXROTA("nav"); aba = destino; location.hash = destino; desenhar(); }
 function desenhar(){
   const abasAdmin = ["admin","estagio","estagiarios","controleEstagio","controleRso","baixa","autorizacoesExclusao"];
   const abasMembro = ["rso"];
@@ -5866,6 +5996,7 @@ function desenhar(){
 }
 
 async function iniciar(){
+  inicializarAudioROTA();
   if(telas[location.hash.slice(1)]) aba = location.hash.slice(1);
   if(DEMO){
     document.getElementById("demo").hidden = false;
