@@ -3,6 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#090d0e">
+<meta name="description" content="Portal institucional de roleplay do 1º BPChq ROTA. Conheça a história, as tradições, o efetivo, a hierarquia e os comunicados da unidade.">
 <title>1º BPChq ROTA — Roleplay</title>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Rajdhani:wght@500;600;700&family=Share+Tech+Mono&family=Chakra+Petch:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap');
@@ -1305,6 +1307,275 @@ button.quadro-exportar:disabled{opacity:.65;cursor:progress;transform:none}
 .conta-status.ambigua{color:#f3a27a;border-color:#82452e;background:rgba(160,77,42,.12)}
 @media(max-width:900px){.conta-filtros>*{flex:1 1 100%!important;min-width:0!important}.conta-tabela td{grid-template-columns:130px 1fr}}
 
+
+
+/* =====================================================================
+   1º BPChq ROTA — RENOVAÇÃO VISUAL 2026
+   Camada de apresentação; não altera dados, Firebase ou permissões.
+   ===================================================================== */
+:root{
+  --gold:#e6c56a;
+  --gold-bright:#f5dfa0;
+  --gold-deep:#9f7928;
+  --bg:#080c0d;
+  --card:#111719;
+  --panel:#0e1416;
+  --panel2:#151d1f;
+  --line:rgba(214,190,119,.17);
+  --text:#f0efe9;
+  --dim:#9ba39f;
+  --shadow-soft:0 12px 34px rgba(0,0,0,.28);
+  --shadow-deep:0 24px 70px rgba(0,0,0,.42);
+  --radius-sm:9px;
+  --radius-md:15px;
+  --radius-lg:21px;
+}
+html{scroll-padding-top:22px;scrollbar-color:#6c582b #080c0d}
+body{
+  background:
+    radial-gradient(ellipse at 50% -12%,rgba(218,184,91,.13),transparent 42%),
+    radial-gradient(ellipse at 3% 48%,rgba(49,76,65,.12),transparent 36%),
+    radial-gradient(ellipse at 100% 78%,rgba(122,91,36,.07),transparent 32%),
+    linear-gradient(180deg,#0b1112 0%,#080c0d 52%,#090e10 100%);
+  color:var(--text);
+  font-family:var(--ui);
+}
+body::before{opacity:.27;background-image:linear-gradient(rgba(255,255,255,.022) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.022) 1px,transparent 1px);background-size:56px 56px;mask-image:linear-gradient(180deg,black,transparent 82%)}
+::selection{background:rgba(230,197,106,.3);color:#fff}
+
+/* Cabeçalho como assinatura institucional */
+header{
+  padding:clamp(76px,8vw,104px) 18px 0;
+  border-bottom:1px solid rgba(230,197,106,.36);
+  background:
+    radial-gradient(ellipse at 50% 4%,rgba(230,197,106,.15),transparent 44%),
+    linear-gradient(180deg,rgba(16,23,23,.98),rgba(7,11,12,.98));
+  box-shadow:0 26px 70px rgba(0,0,0,.38),inset 0 -1px rgba(255,255,255,.04);
+}
+header::before{
+  background:
+    linear-gradient(180deg,rgba(5,8,9,.10),rgba(5,8,9,.72) 72%,rgba(5,8,9,.96)),
+    radial-gradient(ellipse at 50% 18%,rgba(230,197,106,.13),transparent 43%),
+    linear-gradient(110deg,transparent 0%,rgba(230,197,106,.035) 49%,transparent 100%);
+}
+header::after{
+  content:"";position:absolute;z-index:0;left:50%;bottom:0;transform:translateX(-50%);
+  width:min(720px,78vw);height:1px;pointer-events:none;
+  background:linear-gradient(90deg,transparent,rgba(246,222,157,.82),transparent);
+  box-shadow:0 0 22px rgba(230,197,106,.22);
+}
+.logos{align-items:center;gap:clamp(22px,4vw,48px);margin-bottom:18px}
+.logos .brasao{height:clamp(84px,10vw,122px);filter:drop-shadow(0 12px 24px rgba(0,0,0,.55)) drop-shadow(0 0 16px rgba(230,197,106,.15))}
+.logos .pmesp{height:clamp(76px,9.2vw,110px)}
+.logos-sep{height:clamp(56px,7vw,82px);width:1px;background:linear-gradient(180deg,transparent,rgba(230,197,106,.72),transparent)}
+header .sub{margin:8px 0 7px;color:#b9b5a7;font:600 10px/1.6 var(--mono);letter-spacing:clamp(2px,.8vw,6px)}
+header h1{
+  margin:0;color:#f4d985;font:700 clamp(31px,4.8vw,54px)/1.04 var(--tit);
+  letter-spacing:clamp(3px,.8vw,9px);text-shadow:0 3px 0 rgba(0,0,0,.55),0 0 34px rgba(230,197,106,.20);
+}
+.header-signature{display:flex;justify-content:center;align-items:center;gap:13px;margin:13px auto 0;color:#858e89;font:600 9px/1.4 var(--mono);letter-spacing:.16em;text-transform:uppercase}
+.header-signature i{width:4px;height:4px;border-radius:50%;background:var(--gold);box-shadow:0 0 10px rgba(230,197,106,.7)}
+#topo{top:17px;right:clamp(14px,3vw,42px);gap:9px}
+#topo button{height:40px;min-height:40px;padding:0 17px;border-radius:8px;font:700 10px var(--tit);letter-spacing:.12em;backdrop-filter:blur(12px)}
+#cadastro{border:1px solid rgba(230,197,106,.57);background:linear-gradient(135deg,rgba(230,197,106,.19),rgba(230,197,106,.06));color:#f3d986}
+#sessao{border:1px solid rgba(255,255,255,.16);background:rgba(8,13,14,.72);color:#e7e7df}
+
+/* Navegação principal: clara, compacta e com estado ativo evidente */
+nav{
+  width:min(100%,1240px);margin:25px auto 0;padding:0 12px;
+  display:flex;flex-wrap:nowrap;justify-content:center;gap:5px;
+  border:1px solid rgba(230,197,106,.13);border-bottom:0;border-radius:16px 16px 0 0;
+  background:linear-gradient(180deg,rgba(17,24,24,.82),rgba(7,11,12,.94));
+  box-shadow:0 -8px 30px rgba(0,0,0,.12);backdrop-filter:blur(16px);
+}
+nav button{
+  min-height:56px;padding:13px clamp(10px,1.3vw,19px);border:0;border-bottom:2px solid transparent;
+  border-radius:8px 8px 0 0;background:transparent;color:#9da49f;
+  font:700 10px var(--tit);letter-spacing:.105em;white-space:nowrap;
+}
+nav button:hover{color:#fff8e2;background:linear-gradient(180deg,rgba(230,197,106,.08),transparent);box-shadow:none}
+nav button.on{color:#fff4cf;border-bottom-color:var(--gold-bright);background:linear-gradient(180deg,rgba(230,197,106,.15),rgba(230,197,106,.035));box-shadow:inset 0 -1px rgba(230,197,106,.2)}
+
+/* Conteúdo e títulos */
+main{width:min(100%,1480px);padding:clamp(25px,3.5vw,48px) clamp(15px,3vw,38px) 60px}
+main > *{animation:rotaContentIn .32s ease both}
+@keyframes rotaContentIn{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+h2{margin:9px 0 22px;gap:14px;color:#f4f0e4;font:700 clamp(20px,2.2vw,26px)/1.2 var(--tit);letter-spacing:.115em}
+h2::before{flex:0 0 4px;height:1.45em;background:linear-gradient(180deg,#fff0bd,#c59c43);box-shadow:0 0 17px rgba(230,197,106,.28)}
+h3{color:#f1eee4}
+.meta,.est-hint{color:#aab0aa}
+
+/* Superfícies: cartões com hierarquia e respiro */
+.card,.admin-nav,.admin-painel-card,.bau-grafico-card,.bau-mes-registro,.rso-dado,.est-ficha-item,.kpi-est,.bau-total-item,.posto,.df-col{
+  border-radius:var(--radius-md);border-color:rgba(255,255,255,.085);box-shadow:var(--shadow-soft)
+}
+.card{
+  position:relative;padding:clamp(17px,2vw,25px);margin-bottom:15px;
+  background:linear-gradient(145deg,rgba(22,30,30,.97),rgba(11,16,17,.985));
+  transition:border-color .22s ease,box-shadow .22s ease,transform .22s ease;
+}
+.card::before{width:22px;height:22px;border-top:2px solid rgba(230,197,106,.72);border-left:2px solid rgba(230,197,106,.72);border-top-left-radius:var(--radius-md);opacity:.65}
+.card:hover{border-color:rgba(230,197,106,.25);box-shadow:0 18px 42px rgba(0,0,0,.35)}
+.card h3{font:700 19px/1.3 var(--tit);letter-spacing:.035em;color:#f5f1e7;margin-bottom:8px}
+.card p{color:#d2d5cf;line-height:1.72}
+.card.urg{border-color:rgba(222,111,91,.46);background:linear-gradient(145deg,rgba(43,25,23,.98),rgba(15,16,15,.98))}
+
+/* Botões e campos */
+button{min-height:40px;border-radius:8px;border:1px solid rgba(255,255,255,.14);background:linear-gradient(180deg,rgba(255,255,255,.065),rgba(255,255,255,.022));color:#e8e5da;font:700 10px var(--tit);letter-spacing:.105em;transition:transform .16s,border-color .2s,background .2s,color .2s,box-shadow .2s}
+button:hover{color:#fff;border-color:rgba(230,197,106,.52);background:rgba(230,197,106,.08);box-shadow:0 7px 20px rgba(0,0,0,.18)}
+button.pri{color:#17140b;background:linear-gradient(135deg,#f1d98b,#d2ad50);border-color:#e0c269;box-shadow:0 6px 18px rgba(181,143,54,.18)}
+button.pri:hover{background:linear-gradient(135deg,#fff0b5,#e4c56d);color:#17140b;box-shadow:0 9px 25px rgba(212,174,65,.24)}
+button.perigo{color:#ffc4bd;border-color:rgba(210,96,86,.36);background:rgba(115,34,30,.16)}
+main input:where(:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file])),main select,main textarea{
+  min-height:44px;border:1px solid rgba(255,255,255,.12);border-radius:9px;
+  background:linear-gradient(180deg,#151d1e,#101617);color:#f0efe8;
+  box-shadow:inset 0 1px 2px rgba(0,0,0,.22);transition:border-color .18s,box-shadow .18s,background .18s
+}
+main textarea{min-height:110px;line-height:1.65}
+main input:focus,main select:focus,main textarea:focus{border-color:rgba(230,197,106,.75);background:#172020;box-shadow:0 0 0 3px rgba(230,197,106,.11);outline:0}
+main input::placeholder,main textarea::placeholder{color:#7d8983}
+.rotulo,.rso-participante label>span,.rso-grid>.rotulo>span{color:#c3c3b8;font:700 10px/1.45 var(--tit);letter-spacing:.105em}
+.filtros{gap:10px;margin-bottom:18px}
+.form{gap:13px;margin-bottom:18px}
+.acoes{gap:9px;margin-top:14px}
+.acoes button{min-height:39px}
+
+/* Tabelas e listas */
+.tabela{border:1px solid rgba(255,255,255,.09);border-radius:14px;background:rgba(13,19,20,.82);box-shadow:var(--shadow-soft);overflow:auto}
+table{background:transparent;border-collapse:separate;border-spacing:0}
+th{padding:14px 14px;background:linear-gradient(180deg,rgba(230,197,106,.11),rgba(230,197,106,.045));color:#e9d38f;border-bottom:1px solid rgba(230,197,106,.2);font:700 10px var(--tit);letter-spacing:.12em}
+td{padding:13px 14px;border-bottom:1px solid rgba(255,255,255,.055);color:#e1e3dc;font:400 12.5px/1.5 var(--ui)}
+tbody tr:last-child td{border-bottom:0}tbody tr:hover td{background:rgba(230,197,106,.035)}
+.tag,.est-status{border-radius:6px;padding:4px 9px;font:700 10px var(--tit);letter-spacing:.065em}
+.pills{gap:9px;margin:10px 0 15px}.pills>*{border:1px solid rgba(230,197,106,.15);border-radius:9px;background:rgba(230,197,106,.045);padding:8px 12px;color:#ded8c4}
+
+/* Painel administrativo: arquitetura visual por módulos */
+.admin-nav{padding:19px;margin:0 0 22px;background:linear-gradient(145deg,rgba(19,27,27,.98),rgba(10,15,16,.98));border:1px solid rgba(230,197,106,.18)}
+.admin-nav-head{padding:2px 3px 15px;border-bottom:1px solid rgba(255,255,255,.075);margin-bottom:15px}
+.admin-nav-head strong{font:700 17px var(--tit);letter-spacing:.13em;color:#f0d785}
+.admin-nav-head p{color:#a3aaa4;font:400 12px/1.6 var(--ui)}
+.admin-nav-groups{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.admin-nav-group{align-self:stretch;padding:12px 14px;border:1px solid rgba(255,255,255,.085);border-radius:12px;background:linear-gradient(145deg,rgba(255,255,255,.035),rgba(0,0,0,.14));transition:border-color .2s,background .2s}
+.admin-nav-group[open]{border-color:rgba(230,197,106,.34);background:linear-gradient(145deg,rgba(230,197,106,.065),rgba(0,0,0,.12))}
+.admin-nav-group summary{padding:5px 1px;color:#e3ddc9;font:700 12px var(--tit);letter-spacing:.12em}
+.admin-nav-links{gap:7px;padding-top:11px}
+.admin-nav-links button{min-height:40px;padding:9px 11px;text-align:left;border-radius:7px;border:1px solid rgba(255,255,255,.07);background:rgba(255,255,255,.035);color:#cbd0c9;font:600 10px var(--tit);letter-spacing:.06em}
+.admin-nav-links button:hover{border-color:rgba(230,197,106,.36);background:rgba(230,197,106,.075);color:#fff}
+.admin-painel-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
+.admin-painel-card{position:relative;overflow:hidden;padding:20px;border:1px solid rgba(255,255,255,.085);border-radius:15px;background:linear-gradient(150deg,#1b2525,#101718 76%);transition:transform .22s,border-color .22s,box-shadow .22s}
+.admin-painel-card::before{content:"";position:absolute;top:0;left:17px;right:17px;height:2px;background:linear-gradient(90deg,transparent,rgba(230,197,106,.76),transparent)}
+.admin-painel-card:hover{transform:translateY(-3px);border-color:rgba(230,197,106,.27);box-shadow:var(--shadow-deep)}
+.admin-painel-card h3{font:700 15px var(--tit);letter-spacing:.105em;color:#f0d785;margin:3px 0 7px}
+.admin-painel-card p{font:400 12px/1.6 var(--ui);color:#aab0aa;margin-bottom:14px}
+.admin-painel-links{gap:7px}.admin-painel-links button{min-height:40px;border-radius:7px}
+
+/* Quadros de hierarquia, estágio e RSO */
+.categoria{border:1px solid rgba(230,197,106,.25);border-radius:9px;color:#1b180f;background:linear-gradient(100deg,#efd78b,#c9a54d);box-shadow:0 7px 18px rgba(0,0,0,.18);padding:9px 12px;margin:22px 0 9px;font:800 11px var(--tit);letter-spacing:.16em}
+.posto{grid-template-columns:104px 1fr;gap:15px;padding:13px 16px;margin-bottom:7px;border:1px solid rgba(255,255,255,.075);border-radius:11px;background:linear-gradient(140deg,#182121,#101617);box-shadow:0 6px 17px rgba(0,0,0,.16)}
+.posto strong{color:#eae9e1;font:700 13px var(--tit);letter-spacing:.08em}
+.rso-dado,.est-ficha-item{border-radius:11px;background:linear-gradient(145deg,#192223,#101718);border:1px solid rgba(255,255,255,.08);padding:14px}
+.rso-dado small,.est-ficha-item small{color:#d5bd75;font:700 10px var(--tit);letter-spacing:.11em}
+.kpi-est,.bau-total-item{border:1px solid rgba(230,197,106,.18);border-top:2px solid rgba(230,197,106,.72);border-radius:12px;background:linear-gradient(145deg,#1a2423,#101718);padding:16px}
+.kpi-est strong,.bau-total-item strong{color:#f0d785;font:700 27px var(--mono)}
+.bau-grafico-card,.bau-mes-registro{border:1px solid rgba(255,255,255,.085);border-radius:13px;background:linear-gradient(145deg,#182121,#0f1516);padding:18px}
+
+/* Rodapé e estados */
+footer{padding:25px 18px 29px;border-top:1px solid rgba(230,197,106,.17);background:linear-gradient(180deg,rgba(10,15,16,.55),rgba(4,7,8,.96));color:#8f9992;font:400 11px/1.8 var(--ui)}
+footer div:first-child{color:#aeb4ad}footer div+div{color:#c6b779}
+#demo{border-bottom:1px solid rgba(230,197,106,.28);background:#28210f;color:#f0d98e}
+
+/* Nova abertura do portal */
+.portal-hero{
+  position:relative;isolation:isolate;display:grid;grid-template-columns:minmax(0,1.55fr) minmax(240px,.72fr);gap:26px;align-items:center;
+  overflow:hidden;padding:clamp(24px,4vw,48px);margin:0 0 22px;border:1px solid rgba(230,197,106,.23);border-radius:22px;
+  background:radial-gradient(ellipse at 85% 18%,rgba(230,197,106,.14),transparent 37%),linear-gradient(125deg,rgba(26,36,34,.98),rgba(10,15,16,.99) 64%,rgba(19,22,17,.98));
+  box-shadow:0 24px 70px rgba(0,0,0,.36),inset 0 1px rgba(255,255,255,.035)
+}
+.portal-hero::before{content:"ROTA";position:absolute;z-index:-1;right:-17px;bottom:-67px;color:rgba(230,197,106,.035);font:900 clamp(130px,23vw,310px)/1 var(--tit);letter-spacing:-.06em;pointer-events:none}
+.portal-hero::after{content:"";position:absolute;top:0;left:0;bottom:0;width:3px;background:linear-gradient(180deg,transparent,#f0d889 28%,#a77e2d 75%,transparent);box-shadow:0 0 24px rgba(230,197,106,.25)}
+.portal-hero-copy{min-width:0}.portal-kicker{display:inline-flex;align-items:center;gap:9px;color:#e5cc83;font:700 10px var(--mono);letter-spacing:.16em}
+.portal-kicker-dot{width:7px;height:7px;border-radius:50%;background:#e8cf83;box-shadow:0 0 13px rgba(230,197,106,.7)}
+.portal-hero h2{display:block;margin:17px 0 13px;color:#fff8e6;font:800 clamp(27px,4vw,46px)/1.08 var(--tit);letter-spacing:.015em}
+.portal-hero h2::before{display:none}
+.portal-hero p{max-width:690px;margin:0;color:#c0c8c0;font:400 clamp(13px,1.3vw,15px)/1.8 var(--ui)}
+.portal-actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:24px}.portal-actions button{min-height:43px;padding:0 17px}
+.portal-hero-side{display:grid;justify-items:center;gap:20px}
+.portal-seal{width:142px;height:142px;display:grid;align-content:center;justify-items:center;border:1px solid rgba(230,197,106,.42);border-radius:50%;background:radial-gradient(circle,rgba(230,197,106,.13),rgba(0,0,0,.11) 70%);box-shadow:0 0 0 8px rgba(230,197,106,.035),0 0 0 16px rgba(230,197,106,.018),0 18px 38px rgba(0,0,0,.22);transform:rotate(-7deg)}
+.portal-seal span{color:#f0d98e;font:900 31px/1 var(--tit);letter-spacing:.12em}.portal-seal small{margin-top:8px;color:#9ea49b;font:700 9px var(--mono);letter-spacing:.2em}
+.portal-stats{width:100%;display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.portal-stat{padding:11px 8px;border:1px solid rgba(255,255,255,.075);border-radius:10px;background:rgba(0,0,0,.2);text-align:center}
+.portal-stat strong{display:block;color:#f0d98e;font:800 22px/1.2 var(--mono)}.portal-stat span{display:block;margin-top:5px;color:#9fa69f;font:700 8px var(--tit);letter-spacing:.12em}
+.portal-shortcuts{margin:0 0 24px}.portal-section-head{display:flex;align-items:end;justify-content:space-between;gap:12px;margin:0 0 12px}
+.portal-section-kicker{color:#c5ad6a;font:700 9px var(--mono);letter-spacing:.16em}.portal-section-head h3{margin:4px 0 0;color:#f0eee4;font:700 17px var(--tit);letter-spacing:.04em}
+.portal-shortcut-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:11px}
+.portal-shortcut{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:7px;min-height:142px;padding:17px 18px;text-align:left;border:1px solid rgba(255,255,255,.085);border-radius:13px;background:linear-gradient(145deg,rgba(24,33,33,.95),rgba(12,17,18,.98));box-shadow:var(--shadow-soft)}
+.portal-shortcut:hover{transform:translateY(-3px);border-color:rgba(230,197,106,.36);background:linear-gradient(145deg,rgba(38,42,31,.98),rgba(13,18,18,.99))}
+.portal-shortcut-index{color:#c3a553;font:700 10px var(--mono);letter-spacing:.12em}.portal-shortcut strong{color:#f0eee5;font:700 14px var(--tit);letter-spacing:.04em}.portal-shortcut small{color:#9ea7a0;font:400 11px/1.5 var(--ui)}.portal-shortcut b{margin-top:auto;color:#d8c17b;font:800 9px var(--tit);letter-spacing:.14em}
+.portal-notices-head{display:flex;align-items:end;justify-content:space-between;gap:12px;margin-top:30px}.portal-notices-head h2{margin-bottom:14px}.portal-notices-count{margin-bottom:19px;color:#9da59f;font:600 9px var(--mono);letter-spacing:.1em}
+
+/* Responsividade refinada */
+@media(max-width:1000px){
+  .admin-nav-groups,.admin-painel-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  nav{justify-content:flex-start;overflow-x:auto;scrollbar-width:thin;scrollbar-color:rgba(230,197,106,.3) transparent}
+  nav button{flex:0 0 auto}
+}
+@media(max-width:760px){
+  header{padding:78px 10px 0}.logos{gap:16px}.logos .brasao{height:72px}.logos .pmesp{height:66px}.logos-sep{height:48px}
+  header h1{font-size:clamp(27px,7vw,36px);letter-spacing:.08em}.header-signature{flex-wrap:wrap;gap:7px 10px;font-size:8px;letter-spacing:.09em}
+  #topo{top:9px;right:9px;left:9px;justify-content:flex-end}#topo button{height:36px;min-height:36px;padding:0 11px;font-size:9px}
+  nav{width:calc(100% + 20px);margin:20px -10px 0;border-radius:12px 12px 0 0;padding:0 7px}
+  nav button{min-height:48px;padding:10px 12px;font-size:9px}
+  main{padding:22px 12px 42px}.portal-hero{grid-template-columns:1fr;padding:24px 20px;gap:24px}.portal-hero-side{grid-template-columns:auto 1fr;align-items:center;justify-items:stretch}.portal-seal{width:105px;height:105px}.portal-seal span{font-size:24px}.portal-stats{grid-template-columns:1fr;gap:6px}.portal-stat{display:flex;align-items:center;justify-content:space-between;padding:8px 10px}.portal-stat strong{font-size:16px}.portal-stat span{margin:0}
+  .portal-shortcut-grid{grid-template-columns:1fr}.portal-shortcut{min-height:112px}.portal-notices-head{align-items:flex-start;flex-direction:column;gap:0}.portal-notices-count{margin:0 0 12px}
+  .admin-nav-groups,.admin-painel-grid{grid-template-columns:1fr 1fr}
+}
+@media(max-width:520px){
+  .logos .brasao{height:61px}.logos .pmesp{height:56px}.logos{gap:12px}.logos-sep{height:42px}
+  .portal-hero{padding:21px 17px}.portal-hero h2{font-size:29px}.portal-actions{display:grid;grid-template-columns:1fr}.portal-actions button{width:100%}
+  .portal-hero-side{grid-template-columns:88px 1fr;gap:12px}.portal-seal{width:82px;height:82px}.portal-seal span{font-size:19px}.portal-seal small{font-size:7px}
+  .admin-nav-groups,.admin-painel-grid{grid-template-columns:1fr}.admin-nav-head{align-items:flex-start;flex-direction:column}.admin-nav-head>button{width:100%}
+  .card{padding:15px;border-radius:13px}h2{font-size:19px;letter-spacing:.08em}
+  .quadro-membros-cabecalho{align-items:stretch}.quadro-membros-cabecalho h2{flex-basis:100%}
+}
+@media(prefers-reduced-motion:reduce){main > *{animation:none!important}}
+
+
+/* ===== História da ROTA ===== */
+.historia-page{display:grid;gap:22px;max-width:1180px;margin:0 auto}
+.historia-hero{position:relative;isolation:isolate;display:grid;grid-template-columns:minmax(0,1.6fr) minmax(190px,.55fr);gap:24px;align-items:center;overflow:hidden;padding:clamp(24px,4vw,46px);border:1px solid rgba(230,197,106,.28);border-radius:20px;background:radial-gradient(ellipse at 90% 15%,rgba(220,186,89,.16),transparent 37%),linear-gradient(130deg,#18211f 0%,#0d1313 70%,#15150e 100%);box-shadow:0 22px 60px rgba(0,0,0,.32)}
+.historia-hero:before{content:"ROTA";position:absolute;z-index:-1;right:-14px;bottom:-60px;color:rgba(230,197,106,.045);font:900 clamp(110px,21vw,260px)/.9 Oswald,sans-serif;letter-spacing:-.06em}
+.historia-kicker{display:inline-flex;align-items:center;gap:9px;color:#d8c17b;font:700 10px 'Share Tech Mono',monospace;letter-spacing:.2em;text-transform:uppercase}
+.historia-kicker img{width:17px;height:17px;object-fit:contain}
+.historia-hero h2{margin:13px 0 10px;border:0;padding:0;color:#f2d987;font:700 clamp(28px,4.4vw,48px)/1.05 Oswald,sans-serif;letter-spacing:.055em}
+.historia-hero p{max-width:780px;color:#d1d4ca;font:400 15px/1.8 Inter,sans-serif}
+.historia-hero-seal{justify-self:center;display:grid;place-items:center;gap:9px;width:170px;height:170px;border:1px solid rgba(230,197,106,.28);border-radius:50%;background:radial-gradient(circle,rgba(230,197,106,.11),rgba(5,9,9,.2) 68%);box-shadow:inset 0 0 36px rgba(230,197,106,.07),0 0 40px rgba(0,0,0,.2)}
+.historia-hero-seal img{width:76px;height:76px;object-fit:contain}
+.historia-hero-seal strong{color:#ead58f;font:700 13px Oswald,sans-serif;letter-spacing:.2em}
+.historia-aviso{padding:12px 16px;border-left:3px solid #d1b45d;border-radius:0 9px 9px 0;background:rgba(219,188,103,.07);color:#c9c7bc;font:500 12px/1.7 Inter,sans-serif}
+.historia-section-title{display:flex;align-items:center;gap:12px;margin:4px 0 0;color:#e9d38c;font:700 18px Oswald,sans-serif;letter-spacing:.13em;text-transform:uppercase}
+.historia-section-title:after{content:"";height:1px;flex:1;background:linear-gradient(90deg,rgba(218,184,93,.42),transparent)}
+.historia-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.historia-card{min-width:0;padding:20px;border:1px solid rgba(221,190,103,.16);border-radius:13px;background:linear-gradient(145deg,rgba(23,31,29,.96),rgba(11,16,16,.98));box-shadow:0 12px 30px rgba(0,0,0,.2)}
+.historia-heading{display:flex;align-items:center;gap:9px;margin:0 0 12px;color:#ead48c;font:700 17px/1.25 Oswald,sans-serif;letter-spacing:.055em}
+.historia-emoji{width:19px;height:19px;flex:0 0 19px;object-fit:contain;vertical-align:middle;filter:drop-shadow(0 0 5px rgba(239,205,89,.18))}
+.historia-card p{margin:0 0 10px;color:#d0d3ca;font:400 13px/1.8 Inter,sans-serif;white-space:normal}
+.historia-card p:last-child{margin-bottom:0}
+.historia-card strong{color:#f0d98d}
+.historia-figure{margin:0 0 15px;overflow:hidden;border:1px solid rgba(221,190,103,.25);border-radius:10px;background:#090d0d}
+.historia-figure img{display:block;width:100%;max-height:360px;aspect-ratio:16/9;object-fit:cover;background:#090d0d}
+.historia-figure figcaption{padding:9px 12px;color:#c9b777;font:600 10px/1.5 'Share Tech Mono',monospace;letter-spacing:.07em;text-transform:uppercase}
+.historia-card--wide{grid-column:1/-1}
+.historia-card--wide .historia-figure img{max-height:430px;aspect-ratio:21/9}
+.historia-lista{display:grid;gap:8px;margin-top:8px}
+.historia-lista-item{display:grid;grid-template-columns:90px 1fr;gap:12px;align-items:start;padding:9px 11px;border:1px solid rgba(221,190,103,.11);border-radius:8px;background:rgba(255,255,255,.018)}
+.historia-lista-item b{color:#e4cb80;font:700 11px Oswald,sans-serif;letter-spacing:.05em}
+.historia-lista-item span{color:#ccd0c8;font:400 12px/1.6 Inter,sans-serif}
+.historia-nota-final{padding:18px 20px;border:1px solid rgba(221,190,103,.22);border-radius:12px;background:linear-gradient(110deg,rgba(218,184,93,.08),rgba(14,20,19,.7));color:#e4d8b0;font:600 13px/1.8 Inter,sans-serif;text-align:center}
+@media(max-width:820px){.historia-hero{grid-template-columns:1fr}.historia-hero-seal{display:none}.historia-grid{grid-template-columns:1fr}.historia-card--wide{grid-column:auto}.historia-card--wide .historia-figure img{aspect-ratio:16/9}.historia-lista-item{grid-template-columns:1fr;gap:3px}}
+@media(max-width:520px){.historia-card{padding:15px}.historia-card p{font-size:12px;line-height:1.75}.historia-hero{padding:22px}.historia-hero h2{font-size:30px}.historia-heading{font-size:16px}}
+
+@media(max-width:1000px){.portal-shortcut-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:520px){.portal-shortcut-grid{grid-template-columns:1fr}}
 </style>
 <script>try{document.documentElement.classList.add(sessionStorage.getItem("bpchoque_splash")?"sem-splash":"trava")}catch(e){document.documentElement.classList.add("trava")}</script>
 </head>
@@ -1317,7 +1588,7 @@ button.quadro-exportar:disabled{opacity:.65;cursor:progress;transform:none}
       <span class="logos-sep" aria-hidden="true"></span>
       <img id="sp-pmesp" class="brasao pmesp" alt="Logo da Polícia Militar do Estado de São Paulo">
     </div>
-    <div class="sp-lema">Honra, Disciplina e Conduta</div>
+    <div class="sp-lema">Dignidade Acima de Tudo</div>
     <div class="sp-status">
       <div class="sp-trilho"><div class="sp-fill" id="sp-fill"></div></div>
       <div class="sp-linha"><span><span id="sp-txt">Carregando</span><span class="pts" aria-hidden="true"><span>.</span><span>.</span><span>.</span></span></span><b id="sp-pct">0%</b></div>
@@ -1335,7 +1606,12 @@ button.quadro-exportar:disabled{opacity:.65;cursor:progress;transform:none}
   </div>
   <div class="sub">Unidade de roleplay</div>
   <h1>1º BPChq ROTA</h1>
-  <nav id="nav"></nav>
+  <div class="header-signature" aria-label="Identidade da unidade">
+    <span>1º BATALHÃO DE POLÍCIA DE CHOQUE</span>
+    <i aria-hidden="true"></i>
+    <span>PORTAL INSTITUCIONAL · ROLEPLAY</span>
+  </div>
+  <nav id="nav" aria-label="Navegação principal"></nav>
 </header>
 <main id="main" aria-busy="true"><div class="sk t"></div><div class="sk p"></div><div class="sk b"></div><div class="sk l"></div><div class="sk l"></div><div class="sk l"></div><div class="sk l"></div><div class="sk l"></div><div class="sk l"></div><div class="sk l"></div></main>
 <section id="galeria" aria-label="Registros de campo: capturas feitas dentro do jogo" hidden></section>
@@ -1356,7 +1632,7 @@ const PADRAO = {
   patentes:["Coronel","Tenente-Coronel","Major","Capitão","1º Tenente","2º Tenente","Aspirante a Oficial","Subtenente","1º Sargento","2º Sargento","3º Sargento","Cabo","Soldado de 1ª Classe","Soldado de 2ª Classe"],
   regulamento:"MODELO — edite no administrativo.\n\n1. Respeite a hierarquia e os demais jogadores.\n2. Cumpra as regras do servidor.\n3. Avise o comando em caso de ausência prolongada.\n4. Use a comunicação por rádio com objetividade."
 };
-const ABAS = {avisos:"Avisos",membros:"Quadro de membros",hierarquia:"Hierarquia",rso:"RSO",avaliar:"Avaliar estagiário",regulamento:"Regulamento",edital:"Edital",informacoes:"Informações",estagio:"Estágio",estagiarios:"Estagiários",controleEstagio:"Controle de Estágio",controleRso:"Controle de RSO",baixa:"Baixa",admin:"Administrativo",autorizacoesExclusao:"Autorizações de Exclusão"};
+const ABAS = {avisos:"Avisos",membros:"Quadro de membros",hierarquia:"Hierarquia",rso:"RSO",avaliar:"Avaliar estagiário",regulamento:"Regulamento",edital:"Edital",informacoes:"Informações",historia:"História da ROTA",estagio:"Estágio",estagiarios:"Estagiários",controleEstagio:"Controle de Estágio",controleRso:"Controle de RSO",baixa:"Baixa",admin:"Administrativo",autorizacoesExclusao:"Autorizações de Exclusão"};
 const DEMO_LOGIN = {email:"admin@demo.com", senha:"choque123"};
 // Somente as contas autorizadoras podem autorizar exclusões definitivas no Firebase.
 const UID_AUTORIZADORES_EXCLUSAO = new Set([
@@ -5206,7 +5482,41 @@ const telas = {
   avaliar: telaAvaliar,
   avisos(){
     const a = avisos();
-    return [titulo("Avisos"), a.length ? a.map(x => cartaoAviso(x)) : vazio("Nenhum aviso publicado.")];
+    const efetivo = membros();
+    const ativos = efetivo.filter(m => m.status === "Ativo").length;
+    const hero = el("section",{className:"portal-hero"},
+      el("div",{className:"portal-hero-copy"},
+        el("span",{className:"portal-kicker"},el("i",{className:"portal-kicker-dot"}),"PORTAL DE UNIDADE · ROLEPLAY"),
+        el("h2",{textContent:"Dignidade Acima de Tudo"}),
+        el("p",{textContent:"Central de informações do 1º BPChq ROTA. Acompanhe os comunicados, consulte o efetivo, conheça a hierarquia e mantenha-se atualizado com as diretrizes da unidade."}),
+        el("div",{className:"portal-actions"},
+          botao("Consultar efetivo",() => ir("membros"),"pri"),
+          botao("Acessar regulamento",() => ir("regulamento")),
+          botao("Processo seletivo",() => ir("edital"))
+        )
+      ),
+      el("div",{className:"portal-hero-side"},
+        el("div",{className:"portal-seal"},el("span",{textContent:"ROTA"}),el("small",{textContent:"1º BPChq"})),
+        el("div",{className:"portal-stats"},
+          el("div",{className:"portal-stat"},el("strong",{textContent:String(efetivo.length)}),el("span",{textContent:"MEMBROS"})),
+          el("div",{className:"portal-stat"},el("strong",{textContent:String(ativos)}),el("span",{textContent:"ATIVOS"})),
+          el("div",{className:"portal-stat"},el("strong",{textContent:String(a.length)}),el("span",{textContent:"COMUNICADOS"}))
+        )
+      )
+    );
+    const atalhos = el("section",{className:"portal-shortcuts"},
+      el("div",{className:"portal-section-head"},
+        el("span",{className:"portal-section-kicker",textContent:"NAVEGAÇÃO RÁPIDA"}),
+        el("h3",{textContent:"Acesse o que você precisa"})
+      ),
+      el("div",{className:"portal-shortcut-grid"},
+        el("button",{type:"button",className:"portal-shortcut",onclick:() => ir("membros")},el("span",{className:"portal-shortcut-index",textContent:"01"}),el("strong",{textContent:"Quadro de membros"}),el("small",{textContent:"Consulte o efetivo e suas funções."}),el("b",{textContent:"ABRIR →"})),
+        el("button",{type:"button",className:"portal-shortcut",onclick:() => ir("hierarquia")},el("span",{className:"portal-shortcut-index",textContent:"02"}),el("strong",{textContent:"Hierarquia"}),el("small",{textContent:"Consulte a estrutura de patentes."}),el("b",{textContent:"ABRIR →"})),
+        el("button",{type:"button",className:"portal-shortcut",onclick:() => ir("regulamento")},el("span",{className:"portal-shortcut-index",textContent:"03"}),el("strong",{textContent:"Regulamento"}),el("small",{textContent:"Acesse as normas da unidade."}),el("b",{textContent:"ABRIR →"})),
+        el("button",{type:"button",className:"portal-shortcut",onclick:() => ir("historia")},el("span",{className:"portal-shortcut-index",textContent:"04"}),el("strong",{textContent:"História da ROTA"}),el("small",{textContent:"Conheça as origens e tradições da unidade."}),el("b",{textContent:"ABRIR →"}))
+      )
+    );
+    return [hero,atalhos,el("div",{className:"portal-notices-head"},titulo("Mural de comunicados"),el("span",{className:"portal-notices-count",textContent:`${a.length} publicação(ões)`})),a.length ? a.map(x => cartaoAviso(x)) : vazio("Nenhum aviso publicado.")];
   },
   membros(){
     const area = el("div");
@@ -5250,6 +5560,125 @@ const telas = {
   informacoes(){
     return [titulo("Informações"), Object.entries(GRUPOS).map(([g,t]) => el("div",{className:"card legenda"},
       el("h3",{textContent:t}), el("div",{className:"opcoes"}, Object.entries(CATALOGO[g]).map(([k,n]) => el("div",{}, icone(k,n), n)))))];
+  },
+  historia(){
+    const marca = texto => el("h3",{className:"historia-heading"},
+      el("img",{src:BRASAO,alt:"",className:"historia-emoji",loading:"lazy"}),
+      el("span",{textContent:texto}));
+    const texto = lista => lista.map(p => el("p",{textContent:p}));
+    const foto = (src,alt,legenda) => el("figure",{className:"historia-figure"},
+      el("img",{src,alt,loading:"lazy",decoding:"async"}),
+      el("figcaption",{textContent:legenda}));
+    const card = (tituloCard,paragrafos,imagem=null,wide=false) => el("article",{className:"historia-card"+(wide?" historia-card--wide":"")},
+      marca(tituloCard), imagem, ...texto(paragrafos));
+    const local = "assets/historia/";
+    const hero = el("section",{className:"historia-hero"},
+      el("div",{},
+        el("span",{className:"historia-kicker"},el("img",{src:BRASAO,alt:""}),"MEMÓRIA · TRADIÇÃO · IDENTIDADE"),
+        el("h2",{textContent:"História da ROTA"}),
+        el("p",{textContent:"Rondas Ostensivas Tobias de Aguiar — 1º Batalhão de Polícia de Choque. Conheça as origens, os marcos históricos, os monumentos e os símbolos que compõem a memória da unidade."})),
+      el("div",{className:"historia-hero-seal"},el("img",{src:BRASAO,alt:"Logo da ROTA"}),el("strong",{textContent:"1º BPChq ROTA"})));
+    const aviso = el("div",{className:"historia-aviso",textContent:"Conteúdo histórico apresentado como referência para o contexto de roleplay. A ambientação do servidor pode adaptar tradições, marcos e atividades à experiência dentro do jogo."});
+    const origem = [
+      card("1 · Origem da ROTA",[
+        "As origens do batalhão remontam a 1º de dezembro de 1891, quando surgiu o 1º Corpo Militar de Polícia, unidade que posteriormente passou por diversas reorganizações e recebeu outras denominações.",
+        "Em 1951, a unidade passou a utilizar o nome Tobias de Aguiar, em homenagem ao Brigadeiro Rafael Tobias de Aguiar, importante personagem da história paulista e fundador da Guarda Municipal Permanente, em 1831."
+      ]),
+      card("2 · Ano de criação da ROTA",[
+        "A ROTA foi oficialmente criada em 15 de outubro de 1970, dentro do 1º Batalhão de Polícia de Choque Tobias de Aguiar.",
+        "Sua origem está relacionada à Ronda Bancária, equipe criada anteriormente para combater os assaltos a bancos e atender ocorrências de maior complexidade na cidade de São Paulo.",
+        "Com a reorganização do serviço de policiamento, surgiu a denominação Rondas Ostensivas Tobias de Aguiar (ROTA).",
+        "A boina preta, que se tornou uma das características mais conhecidas da unidade, foi apresentada em dezembro de 1970."
+      ]),
+      card("3 · História do Quartel Tobias de Aguiar",[
+        "O quartel que atualmente abriga a ROTA é conhecido como Quartel da Luz e está localizado na Avenida Tiradentes, na região central da cidade de São Paulo.",
+        "A construção teve início em 1888, durante a administração do presidente da Província Pedro Vicente de Azevedo.",
+        "O projeto arquitetônico ficou sob responsabilidade do arquiteto Francisco de Paula Ramos de Azevedo, um dos profissionais mais importantes da arquitetura brasileira.",
+        "O prédio foi planejado para oferecer melhores condições de alojamento e estrutura ao efetivo policial da época.",
+        "A conclusão da construção ocorreu em 1892, embora o quartel já tivesse sido ocupado por tropas policiais em 1891.",
+        "Sua arquitetura recebeu influência dos modelos de quartéis militares franceses do norte da África, seguindo as características arquitetônicas e militares daquele período."
+      ]),
+      card("4 · Materiais utilizados na construção",[
+        "A construção do Quartel Tobias de Aguiar ocorreu no final do século XIX (século 19), período em que São Paulo passava por um processo de crescimento urbano e desenvolvimento da infraestrutura.",
+        "Naquela época, as construções utilizavam materiais tradicionais, como tijolos, pedras, madeira, cal, argamassa e elementos metálicos.",
+        "O material para sua construção veio de diversas partes do mundo: as telhas da França, os tijolos da Itália e o pinho de Riga da Rússia."
+      ]),
+      card("5 · Importância histórica do batalhão",[
+        "O 1º Batalhão de Polícia de Choque Tobias de Aguiar possui uma trajetória histórica ligada à formação e à evolução das forças policiais paulistas.",
+        "Ao longo de sua história, a unidade passou por diferentes transformações organizacionais e operacionais, acompanhando as mudanças nas necessidades de segurança pública.",
+        "A ROTA tornou-se uma modalidade especializada de policiamento ostensivo motorizado, reconhecida por sua atuação em ocorrências de maior complexidade.",
+        "Sua história também está ligada ao patrimônio histórico do Quartel da Luz, edifício que representa parte importante da memória da Polícia Militar paulista."
+      ]),
+      card("6 · Conclusão",[
+        "A história da ROTA não começa somente em 1970. Suas raízes estão ligadas à história da Polícia Militar paulista, cuja formação remonta a 1831, e à trajetória do 1º Batalhão Tobias de Aguiar, organizado em 1891.",
+        "O quartel, cuja construção começou em 1888 e terminou em 1892, representa um importante patrimônio histórico da cidade de São Paulo.",
+        "A trajetória da unidade reúne história institucional, arquitetura, patrimônio e evolução do policiamento especializado."
+      ])
+    ];
+    const monumentos = [
+      card("Monumento ao Capitão Alberto Mendes Júnior",[
+        "O monumento localizado no 1º Batalhão de Polícia de Choque Tobias de Aguiar representa uma homenagem ao Capitão Alberto Mendes Júnior, considerado herói e patrono da Polícia Militar do Estado de São Paulo.",
+        "A frase gravada no memorial, “Com o sacrifício da própria vida”, simboliza a coragem e a dedicação atribuídas ao capitão, que, em maio de 1970, entregou-se para proteger seus comandados durante uma operação no Vale do Ribeira.",
+        "O oficial foi morto em 10 de maio de 1970 e promovido postumamente ao posto de capitão.",
+        "O monumento representa a preservação da memória, da história e das tradições da Polícia Militar, além de homenagear os profissionais que perderam a vida no cumprimento do dever.",
+        "A homenagem reforça valores como coragem, lealdade, companheirismo e compromisso com a missão policial."
+      ],foto(local+"monumento-capitao-alberto-mendes.webp","Monumento em homenagem ao Capitão Alberto Mendes Júnior","Monumento em homenagem ao Capitão Alberto Mendes Júnior"),true),
+      card("Painel de homenagem aos heróis da ROTA",[
+        "O painel apresenta a frase “A ROTA é reservada aos heróis”, uma mensagem que representa os valores e as tradições da unidade.",
+        "A homenagem simboliza o reconhecimento aos policiais militares que fizeram parte da história da ROTA, especialmente aqueles que demonstraram coragem, dedicação, disciplina e compromisso com o serviço policial.",
+        "As placas e os símbolos presentes no painel representam a memória institucional e a preservação da identidade do batalhão.",
+        "Esse espaço reforça a importância de respeitar aqueles que construíram a história da unidade e de manter vivos os valores de lealdade, honra e companheirismo.",
+        "Mais do que uma frase, a mensagem representa o reconhecimento de uma história construída por gerações de policiais militares."
+      ],foto(local+"painel-herois-rota.webp","Painel com a frase A ROTA é reservada aos heróis","Painel de homenagem aos heróis da ROTA"),true),
+      card("Busto do Coronel PM Salvador D’Aquino — Patrono da ROTA",[
+        "O busto localizado nas dependências do 1º Batalhão de Polícia de Choque Tobias de Aguiar homenageia o Coronel PM Salvador D’Aquino, reconhecido como Patrono da ROTA e um dos principais responsáveis pela idealização da unidade.",
+        "Nascido em 28 de novembro de 1929, na cidade de São Paulo, ingressou na antiga Força Pública em 1949, como aspirante.",
+        "O Coronel Salvador D’Aquino comandou o 1º Batalhão de Polícia de Choque Tobias de Aguiar entre 12 de novembro de 1969 e 12 de janeiro de 1975, período que marcou a criação da ROTA, em 15 de outubro de 1970.",
+        "Seu busto representa uma homenagem à sua liderança, dedicação e contribuição para a história da unidade.",
+        "O monumento preserva a memória de um dos personagens fundamentais na formação da ROTA e simboliza o respeito às tradições e à história do batalhão."
+      ],foto(local+"busto-coronel-salvador-daquino.webp","Busto do Coronel PM Salvador D’Aquino","Busto do Coronel PM Salvador D’Aquino"),true),
+      card("Busto do Brigadeiro Rafael Tobias de Aguiar",[
+        "Patrono do Batalhão Tobias de Aguiar, conhecido como ROTA. O monumento é uma homenagem à sua importância histórica e representa a memória, as origens e a tradição da Polícia Militar do Estado de São Paulo.",
+        "Ele foi um militar e político paulista do século XIX (século 19), e teve participação na criação do Corpo de Guardas Municipais Permanentes, em 1831."
+      ],foto("https://i.imgur.com/GeoKCrN.png","Busto do Brigadeiro Rafael Tobias de Aguiar","Busto do Brigadeiro Rafael Tobias de Aguiar")),
+      card("Monumento aos Heróis de Canudos — ROTA",[
+        "O Monumento aos Heróis de Canudos, localizado no pátio interno do 1º Batalhão de Polícia de Choque Tobias de Aguiar, representa uma homenagem aos 12 soldados paulistas que perderam a vida durante a Guerra de Canudos, em 1897, no sertão da Bahia.",
+        "Na época, o 1º Batalhão participou da quarta expedição militar contra o arraial de Canudos. Inicialmente, sua missão era escoltar comboios de mantimentos destinados às tropas brasileiras. Posteriormente, seus integrantes também participaram diretamente dos combates.",
+        "O monumento foi uma iniciativa da Associação Comercial da Capital e inaugurado em 26 de outubro de 1898. Sua construção foi atribuída ao escultor Virgílio Cestari.",
+        "A homenagem preserva a memória dos 12 soldados que morreram durante a campanha e representa uma parte importante da trajetória histórica do batalhão.",
+        "Sua presença no quartel demonstra a importância de preservar a memória dos integrantes que fizeram parte da história da unidade e de conhecer os acontecimentos que marcaram a formação da Polícia Militar paulista."
+      ],foto("https://i.imgur.com/4X1mSVh.png","Monumento aos Heróis de Canudos","Monumento aos Heróis de Canudos"),true),
+      card("Monumento aos Heróis de 1932",[
+        "Este monumento representa uma homenagem aos Heróis de 1932, integrantes da antiga Força Pública paulista que participaram da Revolução Constitucionalista. Sua presença no Batalhão Tobias de Aguiar preserva a memória histórica da corporação, valorizando suas origens, sua tradição e aqueles que fizeram parte dessa história.",
+        "O monumento reúne símbolos e elementos comemorativos associados ao movimento de 1932."
+      ],foto("https://i.imgur.com/AeIppNU.png","Monumento aos Heróis de 1932","Monumento aos Heróis de 1932")),
+      card("Sobre o brasão",[
+        "Seu escudo é dividido em quatro partes, chamadas de quartéis heráldicos, que representam as famílias Abreu, Aguirre, Leme e Aguiar, ligadas à origem familiar de Brigadeiro Rafael Tobias de Aguiar."
+      ],foto("https://i.imgur.com/3AQZKot.png","Brasão do Batalhão Tobias de Aguiar","Brasão do Batalhão Tobias de Aguiar")),
+      card("O que simboliza o R?",[
+        "Na simbologia da unidade (1º Batalhão de Polícia de Choque — Tobias de Aguiar), cada elemento carrega um significado específico:",
+        "A letra “R” em forma de seta representa a inicial de ROTA e o dinamismo, a direção e o avanço constante da tropa no patrulhamento tático.",
+        "A estrela representa o ideal maior — como a excelência operacional, a justiça e a proteção da sociedade — que orienta a conduta e os objetivos de todo integrante da unidade."
+      ],foto("https://i.imgur.com/SRf2eOg.png","Símbolo R da ROTA","O símbolo R e a estrela da ROTA")),
+      card("Respeito à insígnia R",[
+        "Não se deve pisar no símbolo da ROTA na entrada do batalhão por uma regra de tradição e respeito militar à história da unidade e aos policiais que tombaram em serviço.",
+        "Na cultura do 1º Batalhão de Polícia de Choque (Quartel da Luz), evitar pisar na insígnia — o “R” com a estrela — no piso da entrada simboliza reverência: pisar sobre um emblema oficial é visto no meio militar como um gesto de desrespeito à tradição do batalhão.",
+        "O símbolo também representa uma homenagem aos mortos, a honra da unidade e a memória dos integrantes que perderam a vida no cumprimento do dever.",
+        "Desviar do desenho no chão faz parte da conduta tradicional de qualquer policial ou visitante logo ao entrar no quartel, reforçando o senso de disciplina e pertencimento.",
+        "No contexto do roleplay, desrespeitar o símbolo da entrada pode gerar medidas disciplinares internas, como flexões, advertências ou até desligamento do estágio, conforme a tradição simulada pelo servidor."
+      ],foto("https://i.imgur.com/NenBAid.png","Insígnia R da ROTA no piso da entrada","Insígnia R — símbolo de tradição e respeito"),true)
+    ];
+    return [el("div",{className:"historia-page"},
+      hero,
+      aviso,
+      el("h2",{className:"historia-section-title"},"Origem e trajetória"),
+      el("div",{className:"historia-grid"},origem),
+      el("h2",{className:"historia-section-title"},"Monumentos, memória e símbolos"),
+      el("div",{className:"historia-grid"},monumentos),
+      el("div",{className:"historia-nota-final"},
+        el("img",{src:BRASAO,alt:"",className:"historia-emoji",loading:"lazy"}),
+        " DIGNIDADE ACIMA DE TUDO · Preservar a memória é respeitar aqueles que construíram a história da ROTA.")
+    )];
   },
   login(){
     if(usuario){
@@ -5415,7 +5844,7 @@ function desenhar(){
   s.textContent = usuario ? (admin ? "Sair" : "Minha conta") : "Login";
   s.onclick = () => usuario ? (admin ? sair() : ir("login")) : ir("login");
   const rolagem = document.getElementById("nav").scrollLeft;
-  const publicas = ["avisos","membros","hierarquia","regulamento","edital","informacoes"];
+  const publicas = ["avisos","membros","hierarquia","regulamento","edital","informacoes","historia"];
   document.getElementById("nav").replaceChildren(...Object.entries(ABAS)
     .filter(([k]) => publicas.includes(k) || (k === "rso" && (admin || membroAprovado)) || (k === "avaliar" && podeAvaliar()) || (k === "admin" && admin))
     .map(([k,t]) => botao(t,() => { if(k === "admin") secao = "Painel"; ir(k); }, k === aba || (k === "admin" && abasAdmin.includes(aba)) ? "on" : "")));
