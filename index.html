@@ -6145,11 +6145,14 @@ iniciar().catch(falha);
   const KEY_ENABLED = "rota.audio.enabled.v2";
   const KEY_AMBIENCE = "rota.audio.ambience.v2";
   const KEY_VOLUME = "rota.audio.volume.v2";
+  const KEY_AMBIENCE_LEVEL = "rota.audio.ambience.level.v1";
   const read = (k, fallback) => { try { const v = localStorage.getItem(k); return v == null ? fallback : v; } catch (_) { return fallback; } };
   const write = (k,v) => { try { localStorage.setItem(k,String(v)); } catch (_) {} };
   let enabled = read(KEY_ENABLED,"1") !== "0";
   let ambienceEnabled = read(KEY_AMBIENCE,"1") !== "0";
   let volume = Math.max(0,Math.min(1,Number(read(KEY_VOLUME,"0.48")) || 0));
+  // Intensidade própria da ambiência, independente do volume dos efeitos curtos.
+  let ambienceLevel = Math.max(0,Math.min(1,Number(read(KEY_AMBIENCE_LEVEL,"0.90"))));
   let ctx = null, master = null, ambientGain = null, ambientNodes = [], unlocked = false, bootPlayed = false;
   let stack = null, panel = null, panelOpen = false, ambienceStarted = false;
   const localWrites = new Map();
@@ -6194,22 +6197,51 @@ iniciar().catch(falha);
   function ambienceStart(){
     if(!enabled || !ambienceEnabled || ambienceStarted || !unlocked) return;
     const c=audioContext(); if(!c || !master) return;
+    // Camadas separadas: grave de sala, harmônicos médios e textura de rádio filtrada.
+    // A versão anterior usava apenas dois senos graves em ganho muito baixo, quase inaudíveis em notebooks.
     ambientGain=c.createGain(); ambientGain.gain.value=.0001; ambientGain.connect(master);
-    const low=c.createOscillator(), mid=c.createOscillator(), filter=c.createBiquadFilter(), lfo=c.createOscillator(), lfoGain=c.createGain();
-    low.type="sine"; low.frequency.value=54; mid.type="sine"; mid.frequency.value=108.4; mid.detune.value=4;
-    filter.type="lowpass"; filter.frequency.value=260; filter.Q.value=.45;
-    lfo.type="sine"; lfo.frequency.value=.075; lfoGain.gain.value=.012;
-    lfo.connect(lfoGain); lfoGain.connect(ambientGain.gain);
-    low.connect(filter); mid.connect(filter); filter.connect(ambientGain);
-    low.start(); mid.start(); lfo.start();
-    ambientGain.gain.setTargetAtTime(.035, c.currentTime, 1.8);
-    ambientNodes=[low,mid,lfo,filter,lfoGain]; ambienceStarted=true;
+    const nodes=[];
+    const tones=[
+      {f:52,type:"sine",gain:.12,detune:0},
+      {f:78,type:"sine",gain:.055,detune:-3},
+      {f:156,type:"triangle",gain:.042,detune:2},
+      {f:312,type:"sine",gain:.024,detune:-2}
+    ];
+    tones.forEach(t=>{
+      const o=c.createOscillator(), g=c.createGain();
+      o.type=t.type; o.frequency.value=t.f; o.detune.value=t.detune; g.gain.value=t.gain;
+      o.connect(g); g.connect(ambientGain); o.start(); nodes.push(o,g);
+    });
+    // Ruído contínuo e suave, filtrado para dar a sensação de sala/equipamento de rádio ligado.
+    const noiseLength=Math.floor(c.sampleRate*3.2), buffer=c.createBuffer(1,noiseLength,c.sampleRate), data=buffer.getChannelData(0);
+    let last=0;
+    for(let i=0;i<noiseLength;i++){ const white=Math.random()*2-1; last=(last*.82)+(white*.18); data[i]=last*.9; }
+    const source=c.createBufferSource(), band=c.createBiquadFilter(), lowpass=c.createBiquadFilter(), noiseGain=c.createGain();
+    source.buffer=buffer; source.loop=true;
+    band.type="bandpass"; band.frequency.value=520; band.Q.value=.72;
+    lowpass.type="lowpass"; lowpass.frequency.value=1750;
+    noiseGain.gain.value=.26;
+    source.connect(band); band.connect(lowpass); lowpass.connect(noiseGain); noiseGain.connect(ambientGain); source.start();
+    nodes.push(source,band,lowpass,noiseGain);
+    // Movimento lento de frequência para evitar um tom estático/artificial.
+    const lfo=c.createOscillator(), lfoGain=c.createGain();
+    lfo.type="sine"; lfo.frequency.value=.055; lfoGain.gain.value=18;
+    lfo.connect(lfoGain); lfoGain.connect(band.frequency); lfo.start(); nodes.push(lfo,lfoGain);
+    ambientNodes=nodes; ambienceStarted=true;
+    ambientGain.gain.setTargetAtTime(ambienceLevel, c.currentTime, 1.1);
+  }
+  function setAmbienceLevel(value){
+    ambienceLevel=Math.max(0,Math.min(1,Number(value)||0));
+    write(KEY_AMBIENCE_LEVEL,ambienceLevel);
+    if(ambientGain && ctx) ambientGain.gain.setTargetAtTime(ambienceLevel,ctx.currentTime,.12);
   }
   function ambienceStop(){
     if(!ctx || !ambientGain) return;
-    const g=ambientGain; g.gain.setTargetAtTime(.0001,ctx.currentTime,.18);
-    setTimeout(()=>{ try{ambientNodes.forEach(n=>n.stop?.());ambientNodes.forEach(n=>n.disconnect?.());g.disconnect();}catch(_){} },900);
+    const g=ambientGain, nodes=ambientNodes.slice();
+    g.gain.setTargetAtTime(.0001,ctx.currentTime,.18);
+    // Captura os nós desta instância: uma reinicialização rápida não pode desligar a nova ambiência.
     ambientNodes=[]; ambientGain=null; ambienceStarted=false;
+    setTimeout(()=>{ try{nodes.forEach(n=>n.stop?.());nodes.forEach(n=>n.disconnect?.());g.disconnect();}catch(_){} },900);
   }
   function setAmbience(){ if(ambienceEnabled) ambienceStart(); else ambienceStop(); }
   function sfx(kind){
@@ -6290,6 +6322,7 @@ iniciar().catch(falha);
     const trigger=panel.parentElement?.querySelector(".rota-audio-trigger");
     if(trigger){trigger.dataset.enabled=String(enabled);trigger.querySelector(".rota-audio-label").textContent=enabled?"ÁUDIO DO SISTEMA · ON":"ÁUDIO DO SISTEMA · OFF";}
     const vol=panel.querySelector(".rota-audio-volume"); if(vol && document.activeElement!==vol) vol.value=String(volume);
+    const amb=panel.querySelector(".rota-audio-ambience-volume"); if(amb && document.activeElement!==amb) amb.value=String(ambienceLevel);
   }
   function initUI(){
     if(document.querySelector(".rota-audio-wrap")) return;
@@ -6302,13 +6335,22 @@ iniciar().catch(falha);
       makeSwitch("Efeitos sonoros",enabled,value=>{enabled=value;write(KEY_ENABLED,value?"1":"0");setMaster();if(value){unlock().then(()=>sfx("confirmacao"));}else ambienceStop();updatePanel();}),
       makeSwitch("Ambiência imersiva",ambienceEnabled,value=>{ambienceEnabled=value;write(KEY_AMBIENCE,value?"1":"0");if(value){unlock().then(ambienceStart);}else ambienceStop();}),
     );
-    const volumeRow=document.createElement("div"); volumeRow.className="rota-audio-row"; const volumeLabel=document.createElement("label"); volumeLabel.textContent="Volume geral"; volumeRow.append(volumeLabel);
+    const volumeRow=document.createElement("div"); volumeRow.className="rota-audio-row rota-audio-slider-row"; const volumeLabel=document.createElement("label"); volumeLabel.textContent="Volume geral"; volumeRow.append(volumeLabel);
     const vol=document.createElement("input"); vol.type="range"; vol.min="0"; vol.max="1"; vol.step="0.01"; vol.value=String(volume); vol.className="rota-audio-volume"; vol.setAttribute("aria-label","Volume geral dos efeitos sonoros"); vol.addEventListener("input",()=>{volume=Number(vol.value);write(KEY_VOLUME,volume);setMaster();}); volumeRow.append(vol); panel.append(volumeRow);
+    const ambienceRow=document.createElement("div"); ambienceRow.className="rota-audio-row rota-audio-slider-row"; const ambienceLabel=document.createElement("label"); ambienceLabel.textContent="Intensidade da ambiência"; ambienceRow.append(ambienceLabel);
+    const ambVol=document.createElement("input"); ambVol.type="range"; ambVol.min="0"; ambVol.max="1"; ambVol.step="0.01"; ambVol.value=String(ambienceLevel); ambVol.className="rota-audio-volume rota-audio-ambience-volume"; ambVol.setAttribute("aria-label","Intensidade da ambiência imersiva"); ambVol.addEventListener("input",()=>setAmbienceLevel(ambVol.value)); ambienceRow.append(ambVol); panel.append(ambienceRow);
+    const preview=document.createElement("button"); preview.type="button"; preview.className="rota-audio-native"; preview.textContent="OUVIR / REINICIAR AMBIÊNCIA"; preview.addEventListener("click",async()=>{
+      if(!enabled){notify("warning","Áudio desativado","Ative os efeitos sonoros para ouvir a ambiência.",{sound:null});return;}
+      if(!ambienceEnabled){ambienceEnabled=true;write(KEY_AMBIENCE,"1");const sw=panel.querySelectorAll('.rota-audio-switch')[1];if(sw)sw.setAttribute("aria-checked","true");}
+      const ok=await unlock();
+      if(ok){ambienceStop();setTimeout(ambienceStart,100);notify("success","Ambiência reiniciada","A camada sonora da central tática está ativa.",{sound:null,quiet:true,duracao:3500});}
+      updatePanel();
+    }); panel.append(preview);
     const native=document.createElement("button"); native.type="button"; native.className="rota-audio-native"; native.textContent="ATIVAR NOTIFICAÇÕES DO NAVEGADOR"; native.addEventListener("click",async()=>{
       if(!("Notification" in window)){notify("warning","Notificações indisponíveis","Este navegador não oferece notificações do sistema.",{sound:"alerta"});return;}
       try{const p=await Notification.requestPermission();notify(p==="granted"?"success":"warning",p==="granted"?"Notificações autorizadas":"Permissão não concedida",p==="granted"?"Você poderá receber alertas do portal mesmo com outra aba em foco.":"Os avisos visuais dentro do site continuarão funcionando.",{sound:p==="granted"?"confirmacao":"alerta"});}catch(e){notify("warning","Não foi possível solicitar permissão",String(e?.message||e),{sound:"alerta"});}
     });
-    const note=document.createElement("p"); note.className="rota-audio-note"; note.textContent="O áudio fica ligado por padrão. Alguns navegadores liberam a reprodução somente após a primeira interação com a página.";
+    const note=document.createElement("p"); note.className="rota-audio-note"; note.textContent="Ambiência em camadas: grave de sala, harmônicos e textura de rádio. O navegador pode exigir a primeira interação para liberar o áudio.";
     panel.append(native,note); trigger.addEventListener("click",()=>{panelOpen=!panelOpen;panel.hidden=!panelOpen;if(enabled) unlock();updatePanel();});
     wrap.append(panel,trigger); document.body.append(wrap); updatePanel();
   }
