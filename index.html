@@ -1577,7 +1577,7 @@ footer div:first-child{color:#b0b0b0}footer div+div{color:#c6b779}
 @media(max-width:1000px){.portal-shortcut-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:520px){.portal-shortcut-grid{grid-template-columns:1fr}}
 </style>
-<script>try{document.documentElement.classList.add(sessionStorage.getItem("bpchoque_splash")?"sem-splash":"trava")}catch(e){document.documentElement.classList.add("trava")}</script>
+<script>document.documentElement.classList.add("trava")</script>
 <style id="rota-tactical-audio-css">
 /* ===== ROTA TACTICAL EXPERIENCE · notificações e áudio ===== */
 :root{--rota-gold:#d7b45a;--rota-gold-2:#f2d77d;--rota-panel:#0e0e0e;--rota-border:rgba(215,180,90,.32)}
@@ -1607,6 +1607,9 @@ button:not(:disabled):hover,.btn:not(:disabled):hover{box-shadow:0 0 0 1px rgba(
 @media(max-width:650px){.rota-toast-stack{top:68px;right:10px;width:calc(100vw - 20px)}.rota-audio-wrap{right:12px;bottom:12px}.rota-audio-panel{width:min(320px,calc(100vw - 24px))}}
 @media(prefers-reduced-motion:reduce){.rota-toast,.rota-toast::before,.rota-toast__progress,#main.entra::after{animation-duration:.01ms!important;animation-iteration-count:1!important}.rota-audio-panel{animation:none}}
 </style>
+<script id="rt-anim-pref">(()=>{const m=window.matchMedia.bind(window),R="(prefers-reduced-motion: reduce)",sis=m(R).matches;let v;try{v=localStorage.getItem("rota.animacoes")}catch(e){}
+const on=v?v==="1":!sis;window.rtAnim={sis,on};document.documentElement.classList.add(on?"rt-anima":"rt-calmo");
+if(on&&sis){for(const f of document.styleSheets){try{for(const r of f.cssRules)if(r.media&&r.media.mediaText.includes("reduced-motion"))r.media.mediaText="not all"}catch(e){}}window.matchMedia=q=>m(q.includes("reduced-motion")?"not all":q)}})()</script>
 </head>
 <body>
 <div id="splash" role="status" aria-live="polite" aria-label="Carregando o portal do 1º BPChq ROTA">
@@ -1699,7 +1702,7 @@ const SPLASH = (() => {
     alvo = 100; atual = 100; txt.textContent = "Pronto"; document.querySelector("#splash .pts")?.remove(); pintar();
     setTimeout(() => {
       document.body.classList.add("revela"); caixa.classList.add("saindo"); raiz.classList.remove("trava");
-      setTimeout(() => { caixa.remove(); document.body.classList.remove("revela"); }, 1000);
+      setTimeout(() => { caixa.remove(); document.body.classList.remove("revela"); }, 2300);
     }, 450);
   };
   const tenta = () => { if(fim || falta.size) return; alvo = 96; setTimeout(fechar, Math.max(0, MIN - (performance.now() - t0))); };
@@ -6344,7 +6347,7 @@ button.pri{background:linear-gradient(180deg,#f2d675,#d4af37);color:#080808}
 .rt-radar i{position:absolute;inset:0;border-radius:50%;background:conic-gradient(transparent 280deg,#d4af3770 359deg,#f2d675);animation:rtGiro 4s linear infinite}
 .rt-radar b{position:absolute;width:5px;height:5px;border-radius:50%;background:#f2d675;box-shadow:0 0 8px #f2d675;animation:rtBlink 4s infinite}
 .rt-radar small{position:absolute;bottom:-18px;width:100%;text-align:center;color:#9a9a9a;font:10px monospace}
-.rt-aro{position:absolute;border-radius:50%;pointer-events:none;background:conic-gradient(transparent,#d4af37 30%,#f2d675 36%,transparent 50%,#d4af37 80%,transparent);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2px));mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2px));animation:rtGiro 6s linear infinite}
+.rt-aro{position:absolute;border-radius:50%;pointer-events:none;background:conic-gradient(transparent,#d4af37 30%,#f2d675 36%,transparent 50%,#d4af37 80%,transparent);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2px));mask:radial-gradient(farthest-side,transparent calc(100% - 3px),#000 calc(100% - 2px));animation:rtGiro 3.5s linear infinite}
 .brasao{filter:drop-shadow(0 0 10px #d4af3755)}
 #splash{background:#080808!important}
 @keyframes rtIn{from{opacity:0;transform:translateY(8px)}}
@@ -6354,11 +6357,23 @@ button.pri{background:linear-gradient(180deg,#f2d675,#d4af37);color:#080808}
 @keyframes rtGiro{to{transform:rotate(360deg)}}
 @keyframes rtBlink{50%{opacity:.1}}
 .rt-oculto *,.rt-oculto *::before,.rt-oculto *::after{animation-play-state:paused!important}
-@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important}}
+html.rt-calmo *,html.rt-calmo *::before,html.rt-calmo *::after{animation:none!important}
+@property --rt-f{syntax:"<percentage>";inherits:false;initial-value:0%}
+html.rt-anima #splash.saindo{opacity:1;visibility:visible;transform:none;filter:none;-webkit-mask:radial-gradient(circle,transparent var(--rt-f),#000 calc(var(--rt-f) + .5%));mask:radial-gradient(circle,transparent var(--rt-f),#000 calc(var(--rt-f) + .5%));animation:rtAbrir 1.7s .45s cubic-bezier(.7,0,.25,1) forwards}
+html.rt-anima #splash.saindo .sp-centro{animation:rtZoom .8s ease-in forwards}
+.rt-onda{position:fixed;left:50%;top:50%;width:142vmax;aspect-ratio:1;margin:-71vmax;border:3px solid #f2d675;border-radius:50%;box-shadow:0 0 45px #d4af37,inset 0 0 45px #d4af37;z-index:1001;pointer-events:none;transform:scale(0);animation:rtOnda 1.7s .45s cubic-bezier(.7,0,.25,1) forwards}
+html.rt-anima body.revela>header,html.rt-anima body.revela>main{animation:rtRevela 1.5s .8s cubic-bezier(.2,.7,.2,1) both}
+.rt-btn-anim{position:fixed;left:14px;bottom:14px;z-index:100400}
+@keyframes rtAbrir{to{--rt-f:100%}}
+@keyframes rtZoom{to{opacity:0;transform:scale(1.5);filter:blur(8px)}}
+@keyframes rtOnda{80%{opacity:1}to{transform:scale(1);opacity:0}}
+@keyframes rtRevela{from{opacity:0;transform:scale(.94);filter:brightness(2)}}
 </style>
 <script id="rt-js">
 (()=>{
-const calmo=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const calmo=!window.rtAnim.on;
+if(window.rtAnim.sis){const bt=document.createElement("button");bt.type="button";bt.className="rt-btn-anim";bt.textContent=calmo?"Animações desligadas · ligar":"Animações ligadas · desligar";bt.onclick=()=>{try{localStorage.setItem("rota.animacoes",calmo?"1":"0")}catch(e){}location.reload()};document.body.appendChild(bt)}
+const sp=document.getElementById("splash");if(sp&&!calmo){const o=new MutationObserver(()=>{if(!sp.classList.contains("saindo"))return;o.disconnect();const d=document.createElement("div");d.className="rt-onda";document.body.appendChild(d);setTimeout(()=>d.remove(),2400)});o.observe(sp,{attributes:true})}
 const cv=document.createElement("canvas");cv.id="rt-po";cv.setAttribute("aria-hidden","true");document.body.prepend(cv);
 const c=cv.getContext("2d");let P=[],raf=0,w,h;
 const medir=()=>{w=cv.width=innerWidth;h=cv.height=innerHeight;P=Array.from({length:w<700?28:60},()=>({x:Math.random()*w,y:Math.random()*h,r:.6+Math.random()*1.4,v:.08+Math.random()*.2,f:Math.random()*6}))};
