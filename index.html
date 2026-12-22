@@ -1607,8 +1607,7 @@ button:not(:disabled):hover,.btn:not(:disabled):hover{box-shadow:0 0 0 1px rgba(
 @media(max-width:650px){.rota-toast-stack{top:68px;right:10px;width:calc(100vw - 20px)}.rota-audio-wrap{right:12px;bottom:12px}.rota-audio-panel{width:min(320px,calc(100vw - 24px))}}
 @media(prefers-reduced-motion:reduce){.rota-toast,.rota-toast::before,.rota-toast__progress,#main.entra::after{animation-duration:.01ms!important;animation-iteration-count:1!important}.rota-audio-panel{animation:none}}
 </style>
-<script id="rt-anim-pref">(()=>{const m=window.matchMedia.bind(window),R="(prefers-reduced-motion: reduce)",sis=m(R).matches;let v;try{v=localStorage.getItem("rota.animacoes")}catch(e){}
-const on=v?v==="1":!sis;window.rtAnim={sis,on};document.documentElement.classList.add(on?"rt-anima":"rt-calmo");
+<script id="rt-anim-pref">(()=>{const m=window.matchMedia.bind(window),R="(prefers-reduced-motion: reduce)",sis=m(R).matches;const on=true;window.rtAnim={sis,on};document.documentElement.classList.add(on?"rt-anima":"rt-calmo");
 if(on&&sis){for(const f of document.styleSheets){try{for(const r of f.cssRules)if(r.media&&r.media.mediaText.includes("reduced-motion"))r.media.mediaText="not all"}catch(e){}}window.matchMedia=q=>m(q.includes("reduced-motion")?"not all":q)}})()</script>
 </head>
 <body>
@@ -6372,7 +6371,6 @@ html.rt-anima body.revela>header,html.rt-anima body.revela>main{animation:rtReve
 <script id="rt-js">
 (()=>{
 const calmo=!window.rtAnim.on;
-if(window.rtAnim.sis){const bt=document.createElement("button");bt.type="button";bt.className="rt-btn-anim";bt.textContent=calmo?"Animações desligadas · ligar":"Animações ligadas · desligar";bt.onclick=()=>{try{localStorage.setItem("rota.animacoes",calmo?"1":"0")}catch(e){}location.reload()};document.body.appendChild(bt)}
 const sp=document.getElementById("splash");if(sp&&!calmo){const o=new MutationObserver(()=>{if(!sp.classList.contains("saindo"))return;o.disconnect();const d=document.createElement("div");d.className="rt-onda";document.body.appendChild(d);setTimeout(()=>d.remove(),2400)});o.observe(sp,{attributes:true})}
 const cv=document.createElement("canvas");cv.id="rt-po";cv.setAttribute("aria-hidden","true");document.body.prepend(cv);
 const c=cv.getContext("2d");let P=[],raf=0,w,h;
