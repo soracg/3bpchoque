@@ -3563,131 +3563,127 @@ function graficoAnualIllicitos(meses){
   );
 }
 async function exportarFechamentoMensalPNG(meses, atual, mesNome, anoAtual, mesAtual){
-  const largura = 1800, altura = 1650, margem = 80;
-  const canvas = document.createElement("canvas");
-  canvas.width = largura; canvas.height = altura;
-  const ctx = canvas.getContext("2d");
+  const W=1600,H=3250,M=90,L=W-M*2;
+  const canvas=document.createElement("canvas"); canvas.width=W; canvas.height=H;
+  const ctx=canvas.getContext("2d");
   if(!ctx) throw new Error("Não foi possível preparar a imagem.");
-  const cor = {fundo:"#090a09",cartao:"#12130f",cartao2:"#17150f",ouro:"#e8bd42",ouroClaro:"#f7d778",texto:"#f2efe6",suave:"#aaa596",linha:"#4b4022",verde:"#b9a669",vermelho:"#d6bc67",trilho:"#29271e"};
-  const numero = v => new Intl.NumberFormat("pt-BR").format(Number(v || 0));
-  const arredondar = (x,y,w,h,r=18) => { ctx.beginPath(); ctx.roundRect(x,y,w,h,r); };
-  const texto = (t,x,y,tamanho=22,estilo="500",corTexto=cor.texto,alinhamento="left",fonte="Arial, sans-serif",max=undefined) => {
-    ctx.save(); ctx.font=`${estilo} ${tamanho}px ${fonte}`; ctx.fillStyle=corTexto; ctx.textAlign=alinhamento; ctx.textBaseline="middle";
-    if(max) ctx.fillText(String(t),x,y,max); else ctx.fillText(String(t),x,y); ctx.restore();
+  const OURO="#d4af37",CLARO="#f2d675",BR="#f4f4f4",CINZA="#9a9a9a",LINHA="#2c2c2c";
+  const F='Oswald,"Arial Narrow",Arial,sans-serif';
+  try{ await Promise.all([document.fonts.load("700 40px Oswald"),document.fonts.load("500 20px Oswald")]); }catch(e){}
+  const num=v=>new Intl.NumberFormat("pt-BR").format(Number(v||0));
+  const txt=(t,x,y,tam,peso=500,c=BR,al="left",max,esp=0)=>{ctx.save();ctx.font=`${peso} ${tam}px ${F}`;ctx.fillStyle=c;ctx.textAlign=al;ctx.textBaseline="alphabetic";if("letterSpacing" in ctx)ctx.letterSpacing=esp+"px";ctx.fillText(String(t),x,y,max);ctx.restore();};
+  const ret=(x,y,w,h,c,r=0)=>{ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fillStyle=c;ctx.fill();};
+  const painel=(x,y,w,h)=>{const g=ctx.createLinearGradient(0,y,0,y+h);g.addColorStop(0,"#171717");g.addColorStop(1,"#0f0f0f");ret(x,y,w,h,g,14);ctx.strokeStyle=LINHA;ctx.lineWidth=2;ctx.stroke();ret(x+24,y,64,4,OURO);};
+  const logo=async(id,rotulo,cx,cy,lado)=>{
+    const img=document.getElementById(id);
+    if(img&&!img.complete) await new Promise(r=>{img.addEventListener("load",r,{once:true});img.addEventListener("error",r,{once:true});setTimeout(r,3500);});
+    if(img&&img.complete&&img.naturalWidth){const k=Math.min(lado/img.naturalWidth,lado/img.naturalHeight),w=img.naturalWidth*k,h=img.naturalHeight*k;ctx.drawImage(img,cx-w/2,cy-h/2,w,h);}
+    else txt(rotulo,cx,cy+10,30,700,CLARO,"center");
   };
-  const cartao = (x,y,w,h) => { arredondar(x,y,w,h,18); ctx.fillStyle=cor.cartao; ctx.fill(); ctx.strokeStyle=cor.linha; ctx.lineWidth=2; ctx.stroke(); };
-  const desenharLogo = async (id, rotulo, x, y, w, h) => {
-    const img = document.getElementById(id);
-    if(img && (!img.complete || !img.naturalWidth)){
-      await new Promise(resolve => {
-        let finalizado=false; const fim=()=>{if(!finalizado){finalizado=true;resolve();}};
-        img.addEventListener("load",fim,{once:true}); img.addEventListener("error",fim,{once:true});
-        setTimeout(fim,3500);
-      });
+
+  // Fundo, brilho e moldura
+  ret(0,0,W,H,"#080808");
+  const luz=ctx.createRadialGradient(W/2,0,0,W/2,0,900);luz.addColorStop(0,"rgba(212,175,55,.17)");luz.addColorStop(1,"rgba(212,175,55,0)");ret(0,0,W,900,luz);
+  ctx.strokeStyle="rgba(212,175,55,.45)";ctx.lineWidth=2;ctx.strokeRect(28,28,W-56,H-56);
+  ctx.strokeStyle=CLARO;ctx.lineWidth=6;
+  [[28,28,1,1],[W-28,28,-1,1],[28,H-28,1,-1],[W-28,H-28,-1,-1]].forEach(([x,y,a,b])=>{ctx.beginPath();ctx.moveTo(x+60*a,y);ctx.lineTo(x,y);ctx.lineTo(x,y+60*b);ctx.stroke();});
+
+  // Cabeçalho
+  await logo("brasao","ROTA",M+85,165,170); await logo("pmesp","PMESP",W-M-85,165,170);
+  txt("1º BPCHQ ROTA",W/2,150,74,700,CLARO,"center",undefined,6);
+  txt("DIGNIDADE ACIMA DE TUDO",W/2,205,22,500,CINZA,"center",undefined,9);
+  ret(M,290,L,2,LINHA); ret(W/2-90,288,180,6,OURO);
+  txt("FECHAMENTO MENSAL DE OPERAÇÕES",W/2,358,26,500,CINZA,"center",undefined,7);
+  txt(`${mesNome.toLocaleUpperCase("pt-BR")} ${anoAtual}`,W/2,448,82,700,BR,"center",undefined,3);
+  const hoje=new Date(), idx=Number(mesAtual)-1, parcial=Number(anoAtual)===hoje.getFullYear()&&idx===hoje.getMonth();
+  if(parcial) txt(`PARCIAL · MÊS EM ANDAMENTO ATÉ ${hoje.toLocaleDateString("pt-BR")}`,W/2,492,19,500,CLARO,"center",undefined,3);
+
+  // Uma patrulha = viatura + horário inicial: reenvios não contam duas vezes no ranking
+  const patr=new Map();
+  for(const r of atual.registros||[]){
+    const k=chavePatrulhaRSO(r), u=itensDoRSO(r).reduce((t,x)=>t+x.quantidade,0), p=patr.get(k)||{u:0,r,equipe:new Map(),mot:null,resp:null};
+    if(u>p.u){p.u=u;p.r=r;}
+    for(const [chave] of POSICOES_RSO){
+      const m=r[chave]; if(!m||m==="N/A"||typeof m!=="object") continue;
+      const id=String(m.id||m.rg||m.nome), nome=[m.patente,m.nome].filter(Boolean).join(" ")||"Não identificado";
+      p.equipe.set(id,nome); if(chave==="motorista")p.mot=id; if(chave==="responsavel")p.resp=id;
     }
-    arredondar(x,y,w,h,14); ctx.fillStyle="#f5f1e6"; ctx.fill();
-    if(img && img.complete && img.naturalWidth){
-      const escala=Math.min((w-18)/img.naturalWidth,(h-18)/img.naturalHeight);
-      const dw=img.naturalWidth*escala, dh=img.naturalHeight*escala;
-      ctx.drawImage(img,x+(w-dw)/2,y+(h-dh)/2,dw,dh);
-    }else{
-      texto(rotulo,x+w/2,y+h/2,21,"700","#272317","center");
-    }
-  };
-  const barra = (x,y,w,valor,maximo,corBarra,alturaBarra=11) => {
-    arredondar(x,y,w,alturaBarra,6); ctx.fillStyle=cor.trilho; ctx.fill();
-    const proporcao=maximo>0 ? Math.max(0,Math.min(1,Number(valor||0)/maximo)) : 0;
-    if(proporcao>0){ arredondar(x,y,Math.max(2,w*proporcao),alturaBarra,6); ctx.fillStyle=corBarra; ctx.fill(); }
-  };
-
-  // Fundo e moldura do relatório.
-  ctx.fillStyle=cor.fundo; ctx.fillRect(0,0,largura,altura);
-  const grad=ctx.createRadialGradient(largura/2,0,80,largura/2,0,1250); grad.addColorStop(0,"#211b0c"); grad.addColorStop(1,"#090a09");
-  ctx.fillStyle=grad; ctx.fillRect(0,0,largura,altura);
-  ctx.strokeStyle="#302817"; ctx.lineWidth=1;
-  for(let x=0;x<largura;x+=40){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,altura);ctx.stroke();}
-  for(let y=0;y<altura;y+=40){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(largura,y);ctx.stroke();}
-  ctx.fillStyle=cor.ouro; ctx.fillRect(0,0,largura,8); ctx.fillRect(0,altura-8,largura,8);
-
-  // Cabeçalho institucional do ambiente de roleplay.
-  await Promise.all([
-    desenharLogo("brasao","ROTA",margem,42,154,144),
-    desenharLogo("pmesp","PMESP",largura-margem-154,42,154,144)
-  ]);
-  texto("1º BPCHQ ROTA",largura/2,78,48,"800",cor.ouroClaro,"center","Arial, sans-serif");
-  texto("RELATÓRIO OPERACIONAL · CONTROLE DE RSO",largura/2,132,24,"600",cor.suave,"center");
-  texto("PLATAFORMA DE ROLEPLAY",largura/2,166,17,"600",cor.suave,"center");
-  ctx.fillStyle=cor.ouro; ctx.fillRect(margem,218,largura-margem*2,2);
-  texto("FECHAMENTO MENSAL",largura/2,267,34,"800",cor.texto,"center");
-  texto(`${mesNome.toLocaleUpperCase("pt-BR")} DE ${anoAtual}`,largura/2,309,25,"700",cor.ouroClaro,"center");
-
-  // Indicadores principais do mês selecionado.
-  const kpis=[
-    ["RSO ENVIADOS",atual.totalRSO,"Relatórios registrados"],
-    ["PATRULHAS",atual.patrulhas,"Prefixo + início únicos"],
-    ["ILÍCITOS COLETADOS",atual.totalIllicitos,"Unidades quantificadas"],
-    ["RSO COM APREENSÕES",atual.rsosComApreensao,"Com ao menos um item" ]
-  ];
-  const gap=18, larguraKpi=(largura-margem*2-gap*3)/4, yKpi=352, hKpi=142;
-  kpis.forEach((k,i)=>{
-    const x=margem+i*(larguraKpi+gap); cartao(x,yKpi,larguraKpi,hKpi);
-    texto(k[0],x+24,yKpi+33,17,"700",cor.suave);
-    texto(numero(k[1]),x+24,yKpi+82,43,"800",cor.ouroClaro);
-    texto(k[2],x+24,yKpi+119,15,"500",cor.suave);
-  });
-
-  // Gráficos de evolução anual.
-  const yGraficos=530, hGraficos=454, gapGraf=22, wGraf=(largura-margem*2-gapGraf)/2;
-  const xAtividade=margem, xIllicitos=margem+wGraf+gapGraf;
-  cartao(xAtividade,yGraficos,wGraf,hGraficos); cartao(xIllicitos,yGraficos,wGraf,hGraficos);
-  texto("RSO E PATRULHAS POR MÊS",xAtividade+25,yGraficos+36,21,"700",cor.ouroClaro);
-  ctx.fillStyle=cor.ouro; ctx.fillRect(xAtividade+28,yGraficos+65,12,12); texto("RSO",xAtividade+48,yGraficos+71,14,"600",cor.suave);
-  ctx.fillStyle=cor.verde; ctx.fillRect(xAtividade+112,yGraficos+65,12,12); texto("Patrulhas",xAtividade+132,yGraficos+71,14,"600",cor.suave);
-  const maxAtividade=Math.max(1,...meses.flatMap(m=>[m.resumo.totalRSO,m.resumo.patrulhas]));
-  const inicioAtividade=yGraficos+103, passoAtividade=27, larguraBarraAtividade=wGraf-165;
-  meses.forEach((m,i)=>{
-    const y=inicioAtividade+i*passoAtividade;
-    texto(m.sigla.toUpperCase(),xAtividade+27,y+8,14,"700",cor.suave);
-    barra(xAtividade+82,y+2,larguraBarraAtividade,m.resumo.totalRSO,maxAtividade,cor.ouro,8);
-    texto(numero(m.resumo.totalRSO),xAtividade+wGraf-28,y+6,13,"700",cor.texto,"right");
-    barra(xAtividade+82,y+14,larguraBarraAtividade,m.resumo.patrulhas,maxAtividade,cor.verde,8);
-    texto(numero(m.resumo.patrulhas),xAtividade+wGraf-28,y+18,13,"700",cor.texto,"right");
-  });
-
-  texto("ILÍCITOS RECOLHIDOS POR MÊS",xIllicitos+25,yGraficos+36,21,"700",cor.ouroClaro);
-  texto("Unidades registradas em cada mês",xIllicitos+25,yGraficos+70,14,"500",cor.suave);
-  const maxIllicitos=Math.max(1,...meses.map(m=>m.resumo.totalIllicitos));
-  const inicioIllicitos=yGraficos+105, passoIllicitos=27, larguraBarraIllicitos=wGraf-155;
-  meses.forEach((m,i)=>{
-    const y=inicioIllicitos+i*passoIllicitos;
-    texto(m.sigla.toUpperCase(),xIllicitos+27,y+7,14,"700",cor.suave);
-    barra(xIllicitos+82,y+2,larguraBarraIllicitos,m.resumo.totalIllicitos,maxIllicitos,cor.vermelho,12);
-    texto(numero(m.resumo.totalIllicitos),xIllicitos+wGraf-28,y+8,13,"700",cor.texto,"right");
-  });
-
-  // Total por categoria no mês em destaque.
-  const yItens=1018, hItens=410;
-  cartao(margem,yItens,largura-margem*2,hItens);
-  texto("ILÍCITOS TOTALIZADOS NO MÊS",margem+28,yItens+38,22,"700",cor.ouroClaro);
-  texto("Quantidade registrada por categoria",margem+28,yItens+70,15,"500",cor.suave);
-  const maxItem=Math.max(1,...ITENS_APREENSAO_RSO.map(item=>Number(atual.totais[item.chave]||0)));
-  const colunaW=(largura-margem*2-70)/2;
-  ITENS_APREENSAO_RSO.forEach((item,i)=>{
-    const coluna=i<4?0:1, linha=i%4, x=margem+24+coluna*(colunaW+22), y=yItens+115+linha*70;
-    const valor=Number(atual.totais[item.chave]||0);
-    texto(item.nome,x,y+5,17,"600",cor.texto,"left","Arial, sans-serif",colunaW-100);
-    texto(numero(valor),x+colunaW-34,y+5,20,"800",cor.ouroClaro,"right");
-    barra(x,y+30,colunaW-34,valor,maxItem,cor.ouro,10);
-  });
-
-  if(Number(atual.legados||0)>0){
-    texto(`OBSERVAÇÃO: ${atual.legados} RSO deste mês possuem apreensões antigas em texto livre e não entram na soma por categoria.`,margem+4,1470,15,"600",cor.ouroClaro,"left","Arial, sans-serif",largura-margem*2-8);
-  }else{
-    texto("Os totais por categoria consideram as quantidades estruturadas informadas nos RSO.",margem+4,1470,15,"500",cor.suave);
+    patr.set(k,p);
   }
-  ctx.fillStyle=cor.linha; ctx.fillRect(margem,1522,largura-margem*2,1);
-  texto("RELATÓRIO GERADO PELO SISTEMA ADMINISTRATIVO · 1º BPCHQ ROTA",largura/2,1560,15,"700",cor.suave,"center");
-  texto(`Emitido em ${new Date().toLocaleString("pt-BR")} · Documento de roleplay, sem vínculo institucional com a PMESP.`,largura/2,1592,13,"500",cor.suave,"center");
+  const rank=(valor)=>{const m=new Map();for(const p of patr.values())for(const [id,nome] of p.equipe){const v=valor(p,id);if(!v)continue;const o=m.get(id)||{nome,v:0};o.v+=v;m.set(id,o);}
+    const l=[...m.values()].sort((a,b)=>b.v-a.v||a.nome.localeCompare(b.nome));l.forEach((o,i)=>o.pos=i&&o.v===l[i-1].v?l[i-1].pos:i+1);return l;};
+  const ant=idx>0?meses[idx-1].resumo:null;
+  const delta=k=>{if(!ant)return "sem mês anterior no ano";const d=Number(atual[k]||0)-Number(ant[k]||0),n=meses[idx-1].sigla;return d===0?`= igual a ${n}`:`${d>0?"▲ +":"▼ −"}${num(Math.abs(d))} vs. ${n}`;};
+  const lista=(x,y,w,h,titulo,sub,dados,n)=>{
+    painel(x,y,w,h); txt(titulo,x+28,y+56,28,700,BR,"left",w-56,1); txt(sub,x+28,y+88,18,500,CINZA,"left",w-56);
+    if(!dados.length) txt("Sem registros neste mês",x+28,y+145,22,500,CINZA);
+    dados.slice(0,n).forEach((o,i)=>{const ly=y+112+i*62,ouro=o.pos===1;
+      ret(x+18,ly,w-36,54,ouro?"rgba(212,175,55,.16)":"#141414",8);
+      ret(x+30,ly+9,44,36,ouro?OURO:"#2a2a2a",6); txt(o.pos+"º",x+52,ly+35,22,700,ouro?"#080808":BR,"center");
+      txt(o.nome,x+92,ly+36,24,ouro?700:500,ouro?CLARO:BR,"left",w-220);
+      txt(num(o.v),x+w-36,ly+37,28,700,CLARO,"right");});
+  };
+
+  // Destaque principal: apreensões do mês
+  ret(M,530,L,340,"#14110a",18); ctx.strokeStyle=OURO; ctx.lineWidth=3; ctx.stroke();
+  txt("APREENSÕES DO MÊS",M+44,600,34,700,CLARO,"left",undefined,4);
+  txt(num(atual.totalIllicitos),M+40,766,150,700,BR,"left",520);
+  txt(`unidades apreendidas  ·  ${delta("totalIllicitos")}`,M+44,825,24,500,CINZA,"left",620);
+  const maior=[...patr.values()].filter(p=>p.u>0).sort((a,b)=>b.u-a.u)[0], mx=M+720;
+  ret(mx-30,575,2,250,LINHA);
+  txt("MAIOR APREENSÃO EM UMA PATRULHA",mx,612,22,500,CINZA,"left",L-760,2);
+  if(maior){
+    txt(`${num(maior.u)} unidades`,mx,678,56,700,CLARO,"left",L-760);
+    txt(`${maior.r.prefixo||"Sem prefixo"}  ·  ${dataHoraBR(maior.r.inicio)}`,mx,718,22,500,BR,"left",L-760);
+    const eq=[...maior.equipe.values()];
+    eq.slice(0,6).forEach((n,i)=>txt(n,mx+(i%2)*330,756+Math.floor(i/2)*32,21,500,CINZA,"left",310));
+  } else txt("Nenhuma apreensão registrada",mx,678,30,500,BR);
+
+  const meio=(L-24)/2;
+  lista(M,894,meio,440,"DESTAQUES EM APREENSÃO","Unidades apreendidas pelas equipes que integrou",rank(p=>p.u),5);
+  lista(M+meio+24,894,meio,440,"PARTICIPAÇÕES EM APREENSÕES","Patrulhas com apreensão",rank(p=>p.u>0?1:0),5);
+  const terco=(L-48)/3;
+  lista(M,1358,terco,320,"MAIS PATRULHARAM","Patrulhas no mês",rank(()=>1),3);
+  lista(M+terco+24,1358,terco,320,"AO VOLANTE","Patrulhas como motorista",rank((p,id)=>p.mot===id?1:0),3);
+  lista(M+2*(terco+24),1358,terco,320,"NO COMANDO","Como responsável pela viatura",rank((p,id)=>p.resp===id?1:0),3);
+
+  [["RSO ENVIADOS","totalRSO"],["PATRULHAS","patrulhas"],["RSO COM APREENSÃO","rsosComApreensao"]].forEach(([nome,k],i)=>{
+    const x=M+i*(terco+24),y=1702; painel(x,y,terco,180);
+    txt(nome,x+28,y+48,20,500,CINZA,"left",terco-56,2); txt(num(atual[k]),x+28,y+125,70,700,CLARO,"left",terco-56);
+    txt(delta(k),x+28,y+160,19,500,CINZA,"left",terco-56);
+  });
+
+  // Gráficos anuais em colunas, com o mês selecionado em destaque
+  const grafico=(y,titulo,series)=>{
+    painel(M,y,L,400); txt(titulo,M+34,y+56,30,700,BR,"left",undefined,2);
+    let lx=W-M-34;
+    [...series].reverse().forEach(s=>{txt(s.nome,lx,y+54,20,500,CINZA,"right");ctx.save();ctx.font=`500 20px ${F}`;lx-=ctx.measureText(s.nome).width+28;ctx.restore();ret(lx,y+39,18,18,s.cor,3);lx-=30;});
+    const base=y+345,alt=215,col=(L-68)/12,max=Math.max(1,...meses.flatMap(m=>series.map(s=>Number(m.resumo[s.k]||0))));
+    [0,.5,1].forEach(f=>ret(M+34,base-alt*f,L-68,1,LINHA));
+    meses.forEach((m,i)=>{
+      const x=M+34+i*col,bw=series.length>1?32:52,ini=x+(col-bw*series.length-6*(series.length-1))/2;
+      if(i===idx) ret(x+4,y+86,col-8,298,"rgba(212,175,55,.10)",8);
+      series.forEach((s,j)=>{const v=Number(m.resumo[s.k]||0),h=v?Math.max(5,alt*v/max):0,bx=ini+j*(bw+6);if(h)ret(bx,base-h,bw,h,s.cor,[5,5,0,0]);if(v)txt(num(v),bx+bw/2,base-h-9,18,500,i===idx?CLARO:CINZA,"center",bw+10);});
+      txt(m.sigla.toUpperCase(),x+col/2,base+30,20,i===idx?700:500,i===idx?CLARO:CINZA,"center");
+    });
+  };
+  grafico(2730,"ATIVIDADE NO ANO",[{nome:"RSO",k:"totalRSO",cor:OURO},{nome:"Patrulhas",k:"patrulhas",cor:"#d9d9d9"}]);
+  grafico(2321,"ILÍCITOS RECOLHIDOS NO ANO",[{nome:"Unidades",k:"totalIllicitos",cor:OURO}]);
+
+  // Categorias do mês, da maior para a menor
+  const itens=ITENS_APREENSAO_RSO.map(i=>({nome:i.nome,v:Number(atual.totais[i.chave]||0)})).sort((a,b)=>b.v-a.v);
+  const soma=itens.reduce((t,i)=>t+i.v,0), maxI=Math.max(1,...itens.map(i=>i.v)), linhas=Math.ceil(itens.length/2), passo=Math.min(68,270/linhas);
+  painel(M,1912,L,385); txt("APREENSÕES DO MÊS POR CATEGORIA",M+34,1968,30,700,BR,"left",undefined,2);
+  const cw=(L-68-60)/2;
+  itens.forEach((it,n)=>{
+    const x=M+34+Math.floor(n/linhas)*(cw+60), y=2024+(n%linhas)*passo;
+    txt(it.nome,x,y,22,500,it.v?BR:CINZA,"left",cw-170);
+    txt(`${num(it.v)}  ·  ${soma?Math.round(it.v/soma*100):0}%`,x+cw,y,22,700,it.v?CLARO:CINZA,"right");
+    ret(x,y+12,cw,8,"#262626",4); if(it.v) ret(x,y+12,Math.max(8,cw*it.v/maxI),8,OURO,4);
+  });
+
+  txt(Number(atual.legados||0)>0?`Obs.: ${atual.legados} RSO com apreensões em texto livre não entram na soma por categoria.`:"Totais por categoria conforme as quantidades informadas nos RSO.",M,3170,19,500,CINZA,"left",L);
+  txt(`Emitido em ${hoje.toLocaleString("pt-BR")} · Documento de roleplay, sem vínculo institucional com a PMESP.`,M,3204,18,500,CINZA,"left",L);
 
   const link=document.createElement("a");
   link.download=`Fechamento_Mensal_1BPChq_ROTA_${anoAtual}-${String(mesAtual).padStart(2,"0")}.png`;
