@@ -3574,7 +3574,7 @@ function graficoAnualIllicitos(meses){
   );
 }
 async function exportarFechamentoMensalPNG(meses, atual, mesNome, anoAtual, mesAtual){
-  const W=1600,H=4158,M=90,L=W-M*2;
+  const W=1600,H=3340,M=90,L=W-M*2;
   const canvas=document.createElement("canvas"); canvas.width=W; canvas.height=H;
   const ctx=canvas.getContext("2d");
   if(!ctx) throw new Error("Não foi possível preparar a imagem.");
@@ -3686,22 +3686,6 @@ async function exportarFechamentoMensalPNG(meses, atual, mesNome, anoAtual, mesA
     txt(delta(k),x+28,y+160,19,500,CINZA,"left",terco-56);
   });
 
-  // Gráficos anuais em colunas, com o mês selecionado em destaque
-  const grafico=(y,titulo,series)=>{
-    painel(M,y,L,400); txt(titulo,M+34,y+56,30,700,BR,"left",undefined,2);
-    let lx=W-M-34;
-    [...series].reverse().forEach(s=>{txt(s.nome,lx,y+54,20,500,CINZA,"right");ctx.save();ctx.font=`500 20px ${F}`;lx-=ctx.measureText(s.nome).width+28;ctx.restore();ret(lx,y+39,18,18,s.cor,3);lx-=30;});
-    const base=y+345,alt=215,col=(L-68)/12,max=Math.max(1,...meses.flatMap(m=>series.map(s=>Number(m.resumo[s.k]||0))));
-    [0,.5,1].forEach(f=>ret(M+34,base-alt*f,L-68,1,LINHA));
-    meses.forEach((m,i)=>{
-      const x=M+34+i*col,bw=series.length>1?32:52,ini=x+(col-bw*series.length-6*(series.length-1))/2;
-      if(i===idx) ret(x+4,y+86,col-8,298,"rgba(212,175,55,.10)",8);
-      series.forEach((s,j)=>{const v=Number(m.resumo[s.k]||0),h=v?Math.max(5,alt*v/max):0,bx=ini+j*(bw+6);if(h)ret(bx,base-h,bw,h,s.cor,[5,5,0,0]);if(v)txt(num(v),bx+bw/2,base-h-9,18,500,i===idx?CLARO:CINZA,"center",bw+10);});
-      txt(m.sigla.toUpperCase(),x+col/2,base+30,20,i===idx?700:500,i===idx?CLARO:CINZA,"center");
-    });
-  };
-  grafico(3214,"ATIVIDADE NO ANO",[{nome:"RSO",k:"totalRSO",cor:OURO},{nome:"Patrulhas",k:"patrulhas",cor:"#d9d9d9"}]);
-  grafico(2805,"ILÍCITOS RECOLHIDOS NO ANO",[{nome:"Itens (sem munição)",k:"totalIllicitos",cor:OURO}]);
 
   // Categorias do mês, da maior para a menor
   const itens=ITENS_APREENSAO_RSO.map(i=>({chave:i.chave,nome:i.nome,v:Number(atual.totais[i.chave]||0)})).sort((a,b)=>contaComoItem(a.chave)-contaComoItem(b.chave)||b.v-a.v);
@@ -3723,8 +3707,8 @@ async function exportarFechamentoMensalPNG(meses, atual, mesNome, anoAtual, mesA
   });
   ctx.translate(0,140); // espaço ocupado pela faixa de totais
 
-  txt(Number(atual.legados||0)>0?`Obs.: ${atual.legados} RSO com apreensões em texto livre não entram na soma por categoria.`:"Totais por categoria conforme as quantidades informadas nos RSO.",M,3514,19,500,CINZA,"left",L);
-  txt(`Emitido em ${hoje.toLocaleString("pt-BR")} · Documento de roleplay, sem vínculo institucional com a PMESP.`,M,3548,18,500,CINZA,"left",L);
+  txt(Number(atual.legados||0)>0?`Obs.: ${atual.legados} RSO com apreensões em texto livre não entram na soma por categoria.`:"Totais por categoria conforme as quantidades informadas nos RSO.",M,2686,19,500,CINZA,"left",L);
+  txt(`Emitido em ${hoje.toLocaleString("pt-BR")} · Documento de roleplay, sem vínculo institucional com a PMESP.`,M,2720,18,500,CINZA,"left",L);
 
   const link=document.createElement("a");
   link.download=`Fechamento_Mensal_1BPChq_ROTA_${anoAtual}-${String(mesAtual).padStart(2,"0")}.png`;
