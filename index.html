@@ -3588,7 +3588,7 @@ async function exportarFechamentoMensalPNG(meses, atual, mesNome, anoAtual, mesA
     if(u>p.u){p.u=u;p.r=r;}
     for(const [chave] of POSICOES_RSO){
       const m=r[chave]; if(!m||m==="N/A"||typeof m!=="object") continue;
-      const id=String(m.id||m.rg||m.nome), nome=[m.patente,m.nome].filter(Boolean).join(" ")||"Não identificado";
+      const id=String(m.id||m.rg||m.nome), cad=membros().find(x=>String(x.id)===String(m.id))||m, nome=[cad.patente,cad.nome].filter(Boolean).join(" ")||"Não identificado";
       p.equipe.set(id,nome); if(chave==="motorista")p.mot=id; if(chave==="responsavel")p.resp=id;
     }
     patr.set(k,p);
