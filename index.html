@@ -3710,6 +3710,23 @@ async function exportarFechamentoMensalPNG(meses, atual, mesNome, anoAtual, mesA
   txt(Number(atual.legados||0)>0?`Obs.: ${atual.legados} RSO com apreensões em texto livre não entram na soma por categoria.`:"Totais por categoria conforme as quantidades informadas nos RSO.",M,2686,19,500,CINZA,"left",L);
   txt(`Emitido em ${hoje.toLocaleString("pt-BR")} · Documento de roleplay, sem vínculo institucional com a PMESP.`,M,2720,18,500,CINZA,"left",L);
 
+  // Remonta os blocos em paisagem: cabeçalho no topo e duas colunas
+  const alto=document.createElement("canvas"); alto.width=canvas.width; alto.height=canvas.height; alto.getContext("2d").drawImage(canvas,0,0);
+  {
+    const LW=3016, LH=1994, bx=86, bw=1428;
+    canvas.width=LW; canvas.height=LH; // também zera o estado do contexto
+    ret(0,0,LW,LH,"#080808");
+    const g=ctx.createRadialGradient(LW/2,0,0,LW/2,0,900); g.addColorStop(0,"rgba(212,175,55,.17)"); g.addColorStop(1,"rgba(212,175,55,0)"); ret(0,0,LW,900,g);
+    ctx.drawImage(alto,40,40,1520,462,(LW-1520)/2,40,1520,462);
+    const coluna=(x,blocos)=>{let y=520; for(const [sy,h] of blocos){ctx.drawImage(alto,bx,sy,bw,h,x,y,bw,h); y+=h+24;}};
+    coluna(60,[[528,344],[892,404],[2676,532]]);                        // apreensões, armamentos, categorias
+    coluna(60+bw+40,[[1314,448],[1778,328],[2122,328],[2466,188]]);     // destaques, dinheiro, patrulhas, totais
+    ctx.drawImage(alto,bx,3224,bw,72,60,LH-118,bw,72);
+    ctx.strokeStyle="rgba(212,175,55,.45)"; ctx.lineWidth=2; ctx.strokeRect(28,28,LW-56,LH-56);
+    ctx.strokeStyle=CLARO; ctx.lineWidth=6;
+    [[28,28,1,1],[LW-28,28,-1,1],[28,LH-28,1,-1],[LW-28,LH-28,-1,-1]].forEach(([x,y,a,b])=>{ctx.beginPath();ctx.moveTo(x+60*a,y);ctx.lineTo(x,y);ctx.lineTo(x,y+60*b);ctx.stroke();});
+  }
+
   const link=document.createElement("a");
   link.download=`Fechamento_Mensal_1BPChq_ROTA_${anoAtual}-${String(mesAtual).padStart(2,"0")}.png`;
   if(typeof canvas.toBlob === "function"){
