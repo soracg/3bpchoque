@@ -2061,6 +2061,29 @@ async function decidirSolicitacaoExclusao(id, aprovar){
 }
 
 // opcoes.log: omitido = auditoria automática · false = o chamador registra o log sozinho (operações com várias gravações)
+// Espelha o .validate de rso/$id para explicar um PERMISSION_DENIED (as regras continuam mandando)
+function problemasRSO(r){
+  const p=[], txt=(v,min,max)=>typeof v==="string" && v.length>=min && v.length<=max;
+  const campos={prefixo:[1,50],apreensoes:[1,2000],prisoes:[1,2000]};
+  for(const [k,[a,b]] of Object.entries(campos)) if(!txt(r[k],a,b)) p.push(`${k}: precisa ter de ${a} a ${b} caracteres`);
+  for(const k of ["inicio","final"]) if(!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(r[k]||"")) p.push(`${k}: data/hora ausente ou fora do formato`);
+  for(const [k,nome] of POSICOES_RSO){
+    const m=r[k]; if(m==="N/A" && POSICOES_RSO_NA.includes(k)) continue;
+    if(!m || typeof m!=="object"){ p.push(`${nome}: ausente`); continue; }
+    for(const [c,a,b] of [["id",1,100],["rg",0,40],["nome",3,80],["patente",1,80]]) if(!txt(m[c],a,b)) p.push(`${nome}: ${c} inválido`);
+    const extra=Object.keys(m).filter(c=>!["id","rg","nome","patente"].includes(c)); if(extra.length) p.push(`${nome}: campo não permitido (${extra.join(", ")})`);
+  }
+  if(!["Pendente","Revisado"].includes(r.statusRevisao)) p.push("statusRevisao inválido");
+  if(typeof r.criado!=="number") p.push("criado: ausente ou não é número");
+  if("assina" in r && !txt(r.assina,0,160)) p.push("assina: mais de 160 caracteres ou não é texto");
+  if("revisadoEm" in r && typeof r.revisadoEm!=="number") p.push("revisadoEm não é número");
+  if("revisadoPor" in r && !txt(r.revisadoPor,1,80)) p.push("revisadoPor: vazio ou com mais de 80 caracteres");
+  if(r.itensApreendidos) for(const [k,v] of Object.entries(r.itensApreendidos))
+    if(!ITENS_APREENSAO_RSO.some(i=>i.chave===k) || !(typeof v==="number" && v>=1 && v<=999999)) p.push(`itensApreendidos.${k}: não permitido`);
+  const ok=[...POSICOES_RSO.map(x=>x[0]),"prefixo","inicio","final","apreensoes","prisoes","statusRevisao","criado","assina","revisadoEm","revisadoPor","itensApreendidos"];
+  const extra=Object.keys(r).filter(k=>!ok.includes(k)); if(extra.length) p.push(`campo não permitido: ${extra.join(", ")}`);
+  return p;
+}
 async function salvar(caminho, valor, opcoes = {}){
   document.activeElement?.blur();
   const antes = lerCaminho(caminho);                     // retrato do "antes" para o comparativo
@@ -2070,7 +2093,10 @@ async function salvar(caminho, valor, opcoes = {}){
     return false;
   }
   try { await gravar(caminho, valor); }
-  catch(e){ alert("Não foi possível salvar: " + e.message); return false; }
+  catch(e){
+    const falhas = valor && caminho.startsWith("rso/") ? problemasRSO(valor) : [];
+    alert("Não foi possível salvar: " + e.message + (caminho.startsWith("rso/") ? "\n\n" + (falhas.length ? "Campos que as regras rejeitam neste RSO:\n- " + falhas.join("\n- ") : "Nenhum campo inválido encontrado. Confira a conta logada.\nUID: " + uidSessaoAtual()) : ""));
+    return false; }
   if(admin && caminho.startsWith("membros/") && sincronizarAcessoMembro){
     try { await sincronizarAcessoMembro(caminho.split("/")[1],valor); }
     catch(e){ console.error("Falha ao sincronizar permissões do membro:",e); alert("O membro foi salvo, mas não foi possível atualizar as permissões da conta vinculada. Confira o nó memberAccess nas regras do Firebase."); }
@@ -2724,7 +2750,7 @@ function interpretarApreensoesDiscordRSO(texto){
     let chave = nome ? categoriaApreensaoDiscordRSO(nome) : "";
     if(!chave && /mobiliari/.test(secao)) chave="itensMobiliarios";
     if(!chave && /droga/.test(secao)) chave="drogas";
-    if(!nome || !Number.isSafeInteger(q) || q>(chave==="dinheiroSujo"?99999999:999999)){
+    if(!nome || !Number.isSafeInteger(q) || q>999999){
       if(chave) invalidas.add(chave);
       quantidadesInvalidas.push({valor:String(q),nome:nome||"Item sem descrição",categoria:chave}); continue;
     }
@@ -4058,6 +4084,54 @@ function telaBaudeIllicitos(){
     legado ? el("p",{className:"est-hint",textContent:`Atenção: ${legado} RSO antigo(s) possuem apreensões em texto livre. Eles continuam disponíveis nos relatórios, mas não entram no total por item porque não é possível identificar quantidades com segurança.`}) : null
   ];
 }
+const rsosLegados = () => rsos().filter(r => !itensDoRSO(r).length && !/^(\s*|\s*nenhuma?\.?\s*)$/i.test(String(r.apreensoes||"")));
+function lerTextoLegadoRSO(texto){
+  const t = String(texto||""), corpo = t.match(/Detalhamento:\s*([\s\S]*)$/i)?.[1] || t;
+  const linhas = corpo.includes("\n") ? corpo : corpo.replace(/(?<!R\$)\s+(?=\d[\d.]*\s*(?:x\s*)?[A-Za-zÀ-ú])/g,"\n");
+  return {corpo, ...interpretarApreensoesDiscordRSO(linhas)};
+}
+function abrirReprocessamentoRSO(){
+  const fichas = rsosLegados().map(r => {
+    const lido = lerTextoLegadoRSO(r.apreensoes);
+    const marcar = el("input",{type:"checkbox",checked:Object.keys(lido.itensApreendidos).length>0 && !lido.naoClassificados.length && !lido.quantidadesInvalidas.length});
+    const campos = ITENS_APREENSAO_RSO.map(item => ({item, input:el("input",{type:"number",min:0,max:999999,step:1,value:lido.itensApreendidos[item.chave] ?? ""})}));
+    const avisos = [
+      lido.naoClassificados.length ? "Não classificados: " + lido.naoClassificados.map(x=>`${x.quantidade} ${x.nome}`).join(", ") : "",
+      lido.assumidos.length ? "Considerei 1 para: " + lido.assumidos.join(", ") : "",
+      lido.quantidadesInvalidas.length ? "Há quantidades inválidas ou acima de 999999." : ""].filter(Boolean).join(" · ");
+    const caixa = el("div",{className:"card"},
+      el("label",{},marcar," ",el("strong",{textContent:`${r.prefixo || "Sem prefixo"} · ${dataHoraBR(r.inicio)}`})),
+      el("p",{className:"rso-texto",textContent:lido.corpo}),
+      avisos ? el("p",{className:"est-hint",textContent:avisos}) : null,
+      el("div",{style:"display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px"},
+        campos.map(c => el("label",{},el("span",{textContent:c.item.nome}),c.input))));
+    return {r,lido,marcar,campos,caixa};
+  });
+  const dlg = el("dialog",{style:"width:min(760px,94vw);max-height:88vh;overflow:auto;background:#101010;color:#f4f4f4;border:1px solid #d4af37;border-radius:12px"});
+  const fechar = () => { dlg.close(); dlg.remove(); redesenhar(); };
+  const salvarBtn = botao("Salvar marcados",async () => {
+    const escolhidos = fichas.filter(f => f.marcar.checked && f.caixa.isConnected);
+    if(!escolhidos.length) return alert("Marque pelo menos um RSO.");
+    salvarBtn.disabled = true; let ok = 0;
+    for(const f of escolhidos){
+      const itens = {};
+      for(const c of f.campos){ const n = Number(c.input.value); if(Number.isInteger(n) && n>0 && n<=999999) itens[c.item.chave] = n; }
+      if(!Object.keys(itens).length) continue;
+      const novo = {...f.r, itensApreendidos:itens};
+      delete novo.id;
+      novo.apreensoes = `${resumoTextoApreensoes(itensDoRSO(novo))} | Detalhamento: ${f.lido.corpo}`;
+      if(!await salvar("rso/"+f.r.id, novo)) break;
+      ok++; f.caixa.remove();
+    }
+    salvarBtn.disabled = false;
+    alert(`${ok} RSO atualizado(s).`);
+  },"pri");
+  dlg.append(el("h3",{textContent:`Reprocessar RSO antigos (${fichas.length})`}),
+    el("p",{className:"est-hint",textContent:"Confira cada quantidade com o texto original antes de salvar. Só os marcados são gravados."}),
+    ...fichas.map(f=>f.caixa), el("div",{className:"acoes"},salvarBtn,botao("Fechar",fechar)));
+  dlg.addEventListener("cancel",e=>{e.preventDefault();fechar();});
+  document.body.appendChild(dlg); dlg.showModal();
+}
 function conteudoControleRSO(){
   if(erroRso) return [vazio("Não foi possível carregar os RSO. Confira as regras do Firebase e a permissão administrativa.")];
   const todos = rsos();
@@ -4119,7 +4193,7 @@ function conteudoControleRSO(){
     el("table",{},el("thead",{},el("tr",{},cab.map(x=>el("th",{textContent:x})))),
       el("tbody",{},linhas.length ? linhas : [el("tr",{},el("td",{colSpan:cab.length,textContent:"Ainda não há participantes registrados em RSO."}))])));
   tabelaStats.querySelectorAll("tbody tr").forEach(tr=>[...tr.children].forEach((td,i)=>td.dataset.label=cab[i]));
-  return [
+  return [rsosLegados().length ? el("div",{className:"acoes"},botao(`Reprocessar RSO antigos (${rsosLegados().length})`,abrirReprocessamentoRSO,"pri")) : null,
     el("div",{className:"kpis-est"},kpi("Total de RSO",todos.length),kpi("Pendentes",pendentes),kpi("Revisados",revisados),kpi("Membros contabilizados",stats.length)),
     titulo("Relatórios enviados"),el("div",{className:"filtros"},busca,status),area,
     titulo("Participação por membro"),
