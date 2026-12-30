@@ -3519,6 +3519,8 @@ function chavePatrulhaRSO(r){
   // Assim, um reenvio duplicado do mesmo RSO não infla o total de patrulhas.
   return `${prefixo}|${inicio || String(r?.id || r?.criado || "sem-horario")}`;
 }
+const contaComoItem = chave => chave!=="dinheiroSujo" && chave!=="municoes";
+const reaisRSO = v => "R$ " + Number(v||0).toLocaleString("pt-BR");
 function resumoMensalRSO(registros, chaveMes){
   const doMes = registros.filter(r => chaveMesRSO(r) === chaveMes);
   const patrulhas = new Set(doMes.map(chavePatrulhaRSO)).size;
@@ -3528,7 +3530,7 @@ function resumoMensalRSO(registros, chaveMes){
     const itens = itensDoRSO(r);
     if(itens.length) rsosComApreensao++;
     else if(String(r.apreensoes || "").trim() && String(r.apreensoes).trim().toLowerCase() !== "nenhuma") legados++;
-    for(const item of itens){ totais[item.chave] += item.quantidade; if(item.chave!=="dinheiroSujo") totalIllicitos += item.quantidade; }
+    for(const item of itens){ totais[item.chave] += item.quantidade; if(contaComoItem(item.chave)) totalIllicitos += item.quantidade; }
   }
   return {registros:doMes, totalRSO:doMes.length, patrulhas, totais, totalIllicitos, rsosComApreensao, legados};
 }
@@ -3572,7 +3574,7 @@ function graficoAnualIllicitos(meses){
   );
 }
 async function exportarFechamentoMensalPNG(meses, atual, mesNome, anoAtual, mesAtual){
-  const W=1600,H=3250,M=90,L=W-M*2;
+  const W=1600,H=3594,M=90,L=W-M*2;
   const canvas=document.createElement("canvas"); canvas.width=W; canvas.height=H;
   const ctx=canvas.getContext("2d");
   if(!ctx) throw new Error("Não foi possível preparar a imagem.");
@@ -3610,7 +3612,8 @@ async function exportarFechamentoMensalPNG(meses, atual, mesNome, anoAtual, mesA
   // Uma patrulha = viatura + horário inicial: reenvios não contam duas vezes no ranking
   const patr=new Map();
   for(const r of atual.registros||[]){
-    const k=chavePatrulhaRSO(r), u=itensDoRSO(r).filter(x=>x.chave!=="dinheiroSujo").reduce((t,x)=>t+x.quantidade,0), p=patr.get(k)||{u:0,r,equipe:new Map(),mot:null,resp:null};
+    const k=chavePatrulhaRSO(r), u=itensDoRSO(r).filter(x=>contaComoItem(x.chave)).reduce((t,x)=>t+x.quantidade,0), p=patr.get(k)||{u:0,r,equipe:new Map(),mot:null,resp:null,rs:0};
+    p.rs=Math.max(p.rs,Number(r.itensApreendidos?.dinheiroSujo||0));
     if(u>p.u){p.u=u;p.r=r;}
     for(const [chave] of POSICOES_RSO){
       const m=r[chave]; if(!m||m==="N/A"||typeof m!=="object") continue;
@@ -3630,35 +3633,36 @@ async function exportarFechamentoMensalPNG(meses, atual, mesNome, anoAtual, mesA
       ret(x+18,ly,w-36,54,ouro?"rgba(212,175,55,.16)":"#141414",8);
       ret(x+30,ly+9,44,36,ouro?OURO:"#2a2a2a",6); txt(o.pos+"º",x+52,ly+35,22,700,ouro?"#080808":BR,"center");
       txt(o.nome,x+92,ly+36,24,ouro?700:500,ouro?CLARO:BR,"left",w-220);
-      txt(num(o.v),x+w-36,ly+37,28,700,CLARO,"right");});
+      txt(o.rs?reaisRSO(o.v):num(o.v),x+w-36,ly+37,28,700,CLARO,"right");});
   };
 
   // Destaque principal: apreensões do mês
   ret(M,530,L,340,"#14110a",18); ctx.strokeStyle=OURO; ctx.lineWidth=3; ctx.stroke();
   txt("APREENSÕES DO MÊS",M+44,600,34,700,CLARO,"left",undefined,4);
   txt(num(atual.totalIllicitos),M+40,766,150,700,BR,"left",520);
-  txt(`unidades apreendidas  ·  ${delta("totalIllicitos")}`,M+44,810,24,500,CINZA,"left",620);
-  txt(`Dinheiro sujo: R$ ${num(atual.totais.dinheiroSujo)}`,M+44,848,28,700,CLARO,"left",620);
+  txt(`itens ilícitos  ·  ${delta("totalIllicitos")}`,M+44,810,24,500,CINZA,"left",620);
+  txt(`${num(atual.totais.municoes)} munições  ·  ${reaisRSO(atual.totais.dinheiroSujo)} em dinheiro sujo`,M+44,848,28,700,CLARO,"left",630);
   const maior=[...patr.values()].filter(p=>p.u>0).sort((a,b)=>b.u-a.u)[0], mx=M+720;
   ret(mx-30,575,2,250,LINHA);
   txt("MAIOR APREENSÃO EM UMA PATRULHA",mx,612,22,500,CINZA,"left",L-760,2);
   if(maior){
-    txt(`${num(maior.u)} unidades`,mx,678,56,700,CLARO,"left",L-760);
+    txt(`${num(maior.u)} itens`,mx,678,56,700,CLARO,"left",L-760);
     txt(`${maior.r.prefixo||"Sem prefixo"}  ·  ${dataHoraBR(maior.r.inicio)}`,mx,718,22,500,BR,"left",L-760);
     const eq=[...maior.equipe.values()];
     eq.slice(0,6).forEach((n,i)=>txt(n,mx+(i%2)*330,756+Math.floor(i/2)*32,21,500,CINZA,"left",310));
   } else txt("Nenhuma apreensão registrada",mx,678,30,500,BR);
 
   const meio=(L-24)/2;
-  lista(M,894,meio,440,"DESTAQUES EM APREENSÃO","Unidades apreendidas pelas equipes que integrou",rank(p=>p.u),5);
-  lista(M+meio+24,894,meio,440,"PARTICIPAÇÕES EM APREENSÕES","Patrulhas com apreensão",rank(p=>p.u>0?1:0),5);
+  lista(M,894,meio,440,"DESTAQUES EM APREENSÃO","Itens apreendidos pelas equipes (sem munição)",rank(p=>p.u),5);
+  lista(M+meio+24,894,meio,440,"PARTICIPAÇÕES EM APREENSÕES","Patrulhas com apreensão",rank(p=>itensDoRSO(p.r).length?1:0),5);
   const terco=(L-48)/3;
-  lista(M,1358,terco,320,"MAIS PATRULHARAM","Patrulhas no mês",rank(()=>1),3);
-  lista(M+terco+24,1358,terco,320,"AO VOLANTE","Patrulhas como motorista",rank((p,id)=>p.mot===id?1:0),3);
-  lista(M+2*(terco+24),1358,terco,320,"NO COMANDO","Como responsável pela viatura",rank((p,id)=>p.resp===id?1:0),3);
+  lista(M,1358,L,320,"DESTAQUES EM DINHEIRO SUJO","Valor apreendido pelas equipes que integrou",rank(p=>p.rs).map(o=>({...o,rs:true})),3);
+  lista(M,1702,terco,320,"MAIS PATRULHARAM","Patrulhas no mês",rank(()=>1),3);
+  lista(M+terco+24,1702,terco,320,"AO VOLANTE","Patrulhas como motorista",rank((p,id)=>p.mot===id?1:0),3);
+  lista(M+2*(terco+24),1702,terco,320,"NO COMANDO","Como responsável pela viatura",rank((p,id)=>p.resp===id?1:0),3);
 
   [["RSO ENVIADOS","totalRSO"],["PATRULHAS","patrulhas"],["RSO COM APREENSÃO","rsosComApreensao"]].forEach(([nome,k],i)=>{
-    const x=M+i*(terco+24),y=1702; painel(x,y,terco,180);
+    const x=M+i*(terco+24),y=2046; painel(x,y,terco,180);
     txt(nome,x+28,y+48,20,500,CINZA,"left",terco-56,2); txt(num(atual[k]),x+28,y+125,70,700,CLARO,"left",terco-56);
     txt(delta(k),x+28,y+160,19,500,CINZA,"left",terco-56);
   });
@@ -3677,23 +3681,23 @@ async function exportarFechamentoMensalPNG(meses, atual, mesNome, anoAtual, mesA
       txt(m.sigla.toUpperCase(),x+col/2,base+30,20,i===idx?700:500,i===idx?CLARO:CINZA,"center");
     });
   };
-  grafico(2730,"ATIVIDADE NO ANO",[{nome:"RSO",k:"totalRSO",cor:OURO},{nome:"Patrulhas",k:"patrulhas",cor:"#d9d9d9"}]);
-  grafico(2321,"ILÍCITOS RECOLHIDOS NO ANO",[{nome:"Unidades",k:"totalIllicitos",cor:OURO}]);
+  grafico(3074,"ATIVIDADE NO ANO",[{nome:"RSO",k:"totalRSO",cor:OURO},{nome:"Patrulhas",k:"patrulhas",cor:"#d9d9d9"}]);
+  grafico(2665,"ILÍCITOS RECOLHIDOS NO ANO",[{nome:"Itens (sem munição)",k:"totalIllicitos",cor:OURO}]);
 
   // Categorias do mês, da maior para a menor
-  const itens=ITENS_APREENSAO_RSO.filter(i=>i.chave!=="dinheiroSujo").map(i=>({nome:i.nome,v:Number(atual.totais[i.chave]||0)})).sort((a,b)=>b.v-a.v);
+  const itens=ITENS_APREENSAO_RSO.filter(i=>contaComoItem(i.chave)).map(i=>({nome:i.nome,v:Number(atual.totais[i.chave]||0)})).sort((a,b)=>b.v-a.v);
   const soma=itens.reduce((t,i)=>t+i.v,0), maxI=Math.max(1,...itens.map(i=>i.v)), linhas=Math.ceil(itens.length/2), passo=Math.min(68,270/linhas);
-  painel(M,1912,L,385); txt("APREENSÕES DO MÊS POR CATEGORIA",M+34,1968,30,700,BR,"left",undefined,2);
+  painel(M,2256,L,385); txt("ITENS DO MÊS POR CATEGORIA",M+34,2312,30,700,BR,"left",undefined,2);
   const cw=(L-68-60)/2;
   itens.forEach((it,n)=>{
-    const x=M+34+Math.floor(n/linhas)*(cw+60), y=2024+(n%linhas)*passo;
+    const x=M+34+Math.floor(n/linhas)*(cw+60), y=2368+(n%linhas)*passo;
     txt(it.nome,x,y,22,500,it.v?BR:CINZA,"left",cw-170);
     txt(`${num(it.v)}  ·  ${soma?Math.round(it.v/soma*100):0}%`,x+cw,y,22,700,it.v?CLARO:CINZA,"right");
     ret(x,y+12,cw,8,"#262626",4); if(it.v) ret(x,y+12,Math.max(8,cw*it.v/maxI),8,OURO,4);
   });
 
-  txt(Number(atual.legados||0)>0?`Obs.: ${atual.legados} RSO com apreensões em texto livre não entram na soma por categoria.`:"Totais por categoria conforme as quantidades informadas nos RSO.",M,3170,19,500,CINZA,"left",L);
-  txt(`Emitido em ${hoje.toLocaleString("pt-BR")} · Documento de roleplay, sem vínculo institucional com a PMESP.`,M,3204,18,500,CINZA,"left",L);
+  txt(Number(atual.legados||0)>0?`Obs.: ${atual.legados} RSO com apreensões em texto livre não entram na soma por categoria.`:"Totais por categoria conforme as quantidades informadas nos RSO.",M,3514,19,500,CINZA,"left",L);
+  txt(`Emitido em ${hoje.toLocaleString("pt-BR")} · Documento de roleplay, sem vínculo institucional com a PMESP.`,M,3548,18,500,CINZA,"left",L);
 
   const link=document.createElement("a");
   link.download=`Fechamento_Mensal_1BPChq_ROTA_${anoAtual}-${String(mesAtual).padStart(2,"0")}.png`;
@@ -4026,7 +4030,9 @@ function fechamentoMensalBau(registros){
     el("div",{className:"kpis-est"},
       kpi("RSO enviados",atual.totalRSO),
       kpi("Patrulhas",atual.patrulhas,"Viatura + horário inicial únicos"),
-      kpi("Ilícitos coletados",atual.totalIllicitos,"Unidades com quantidade informada"),
+      kpi("Itens ilícitos",atual.totalIllicitos,"Sem munição e dinheiro"),
+      kpi("Munições",atual.totais.municoes.toLocaleString("pt-BR")),
+      kpi("Dinheiro sujo",reaisRSO(atual.totais.dinheiroSujo)),
       kpi("RSO com apreensões",atual.rsosComApreensao)
     ),
     el("div",{className:"bau-graficos-grid"},graficoAnualAtividade(mesesAno),graficoAnualIllicitos(mesesAno)),
@@ -4045,12 +4051,12 @@ function telaBaudeIllicitos(){
   let totalGeral = 0;
   for(const mov of movimentos) for(const item of mov.itens){
     totais[item.chave] += item.quantidade;
-    totalGeral += item.quantidade;
+    if(contaComoItem(item.chave)) totalGeral += item.quantidade;
   }
   const categoriasComRegistro = ITENS_APREENSAO_RSO.filter(item => totais[item.chave] > 0).length;
   const kpi = (nome,valor) => el("div",{className:"kpi-est"},el("small",{textContent:nome}),el("strong",{textContent:String(valor)}));
   const grade = el("div",{className:"bau-resumo-grid"},ITENS_APREENSAO_RSO.map(item =>
-    el("div",{className:"bau-total-item"},el("small",{textContent:item.nome}),el("strong",{textContent:String(totais[item.chave])}),el("span",{className:"meta",textContent:"unidade(s) registradas"}))
+    el("div",{className:"bau-total-item"},el("small",{textContent:item.nome}),el("strong",{textContent:item.chave==="dinheiroSujo" ? reaisRSO(totais[item.chave]) : String(totais[item.chave])}),el("span",{className:"meta",textContent:item.chave==="dinheiroSujo" ? "apreendidos" : "unidade(s) registradas"}))
   ));
   const area = el("div",{className:"bau-movimentos"});
   const filtrar = () => {
@@ -4065,9 +4071,9 @@ function telaBaudeIllicitos(){
           el("h3",{textContent:`${r.prefixo || "Sem prefixo"} · ${r.responsavel?.nome || "Responsável não identificado"}`}),
           el("span",{className:"tag",textContent:r.statusRevisao || "Pendente"})
         ),
-        el("p",{className:"bau-mov-meta",textContent:`Patrulha: ${dataHoraBR(r.inicio)} · Total desta viatura: ${itens.reduce((s,i)=>s+i.quantidade,0)} unidade(s)`}),
+        el("p",{className:"bau-mov-meta",textContent:`Patrulha: ${dataHoraBR(r.inicio)} · Total desta viatura: ${itens.filter(i=>contaComoItem(i.chave)).reduce((s,i)=>s+i.quantidade,0)} item(ns)`}),
         el("div",{className:"bau-linhas"},itens.map(item =>
-          el("div",{className:"bau-linha"},el("span",{textContent:item.nome}),el("strong",{textContent:`${item.quantidade} un.`}))
+          el("div",{className:"bau-linha"},el("span",{textContent:item.nome}),el("strong",{textContent:item.chave==="dinheiroSujo" ? reaisRSO(item.quantidade) : `${item.quantidade} un.`}))
         ))
       )
     ) : [vazio("Nenhum lançamento de apreensão corresponde à busca.")]));
@@ -4077,7 +4083,7 @@ function telaBaudeIllicitos(){
   return [
     fechamentoMensalBau(registros.map(x => x.r)),
     titulo("Consolidado geral do Baú"),
-    el("div",{className:"kpis-est"},kpi("Total de ilícitos coletados",totalGeral),kpi("RSO com apreensões",movimentos.length),kpi("Categorias com registros",categoriasComRegistro),kpi("RSO antigos sem detalhamento",legado)),
+    el("div",{className:"kpis-est"},kpi("Itens ilícitos (sem munição)",totalGeral),kpi("Munições",totais.municoes.toLocaleString("pt-BR")),kpi("Dinheiro sujo",reaisRSO(totais.dinheiroSujo)),kpi("RSO com apreensões",movimentos.length),kpi("Categorias com registros",categoriasComRegistro),kpi("RSO antigos sem detalhamento",legado)),
     el("p",{className:"est-hint",textContent:"O consolidado soma as quantidades informadas em todos os RSO cadastrados, sejam pendentes ou revisados. Cada lançamento abaixo mostra a quantidade por item e por viatura."}),
     titulo("Total por item"),grade,
     titulo("Lançamentos individuais por RSO"),el("div",{className:"filtros"},busca),area,
