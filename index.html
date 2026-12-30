@@ -3574,7 +3574,7 @@ function graficoAnualIllicitos(meses){
   );
 }
 async function exportarFechamentoMensalPNG(meses, atual, mesNome, anoAtual, mesAtual){
-  const W=1600,H=3594,M=90,L=W-M*2;
+  const W=1600,H=4158,M=90,L=W-M*2;
   const canvas=document.createElement("canvas"); canvas.width=W; canvas.height=H;
   const ctx=canvas.getContext("2d");
   if(!ctx) throw new Error("Não foi possível preparar a imagem.");
@@ -3612,7 +3612,9 @@ async function exportarFechamentoMensalPNG(meses, atual, mesNome, anoAtual, mesA
   // Uma patrulha = viatura + horário inicial: reenvios não contam duas vezes no ranking
   const patr=new Map();
   for(const r of atual.registros||[]){
-    const k=chavePatrulhaRSO(r), u=itensDoRSO(r).filter(x=>contaComoItem(x.chave)).reduce((t,x)=>t+x.quantidade,0), p=patr.get(k)||{u:0,r,equipe:new Map(),mot:null,resp:null,rs:0};
+    const k=chavePatrulhaRSO(r), u=itensDoRSO(r).filter(x=>contaComoItem(x.chave)).reduce((t,x)=>t+x.quantidade,0), p=patr.get(k)||{u:0,r,equipe:new Map(),mot:null,resp:null,rs:0,ar:0,mu:0};
+    const q=c=>Number(r.itensApreendidos?.[c]||0);
+    p.ar=Math.max(p.ar,q("pistola")+q("subMetralhadora")+q("rifle")); p.mu=Math.max(p.mu,q("municoes"));
     p.rs=Math.max(p.rs,Number(r.itensApreendidos?.dinheiroSujo||0));
     if(u>p.u){p.u=u;p.r=r;}
     for(const [chave] of POSICOES_RSO){
@@ -3652,6 +3654,23 @@ async function exportarFechamentoMensalPNG(meses, atual, mesNome, anoAtual, mesA
     eq.slice(0,6).forEach((n,i)=>txt(n,mx+(i%2)*330,756+Math.floor(i/2)*32,21,500,CINZA,"left",310));
   } else txt("Nenhuma apreensão registrada",mx,678,30,500,BR);
 
+  // Destaque de armamentos: armas (pistola, submetralhadora, rifle) e munições
+  painel(M,894,L,400); txt("ARMAMENTOS APREENDIDOS",M+34,952,30,700,BR,"left",undefined,2);
+  const t=atual.totais, armas=t.pistola+t.subMetralhadora+t.rifle;
+  txt(num(armas),M+34,1070,100,700,CLARO,"left",300); txt("ARMAS",M+38,1105,22,500,CINZA,"left",300,3);
+  txt(num(t.municoes),M+360,1070,100,700,BR,"left",380); txt("MUNIÇÕES",M+364,1105,22,500,CINZA,"left",380,3);
+  [["Pistolas",t.pistola],["Submetralhadoras",t.subMetralhadora],["Rifles",t.rifle]].forEach(([n,v],i)=>{
+    const y=1175+i*42; txt(n,M+38,y,24,500,v?BR:CINZA); txt(num(v),M+640,y,26,700,v?CLARO:CINZA,"right"); ret(M+38,y+10,602,2,LINHA);});
+  const mx2=M+720; ret(mx2-30,985,2,280,LINHA);
+  txt("QUEM MAIS TIROU ARMAMENTO DAS RUAS",mx2,1000,22,500,CINZA,"left",L-750,2);
+  const mu=new Map(rank(p=>p.mu).map(o=>[o.nome,o.v])), ar=new Map(rank(p=>p.ar).map(o=>[o.nome,o.v]));
+  const top=[...new Set([...ar.keys(),...mu.keys()])].map(n=>({n,a:ar.get(n)||0,m:mu.get(n)||0})).sort((a,b)=>b.a-a.a||b.m-a.m||a.n.localeCompare(b.n)).slice(0,3);
+  if(!top.length) txt("Sem registros neste mês",mx2,1050,22,500,CINZA);
+  top.forEach((o,i)=>{const y=1025+i*82; ret(mx2-10,y,L-724,72,i?"#141414":"rgba(212,175,55,.16)",8);
+    txt(`${i+1}º  ${o.n}`,mx2+10,y+32,25,i?500:700,i?BR:CLARO,"left",L-780);
+    txt(`${num(o.a)} armas  ·  ${num(o.m)} munições`,mx2+10,y+60,20,500,CINZA,"left",L-780);});
+  ctx.translate(0,424); // os blocos seguintes descem para dar lugar ao de armamentos
+
   const meio=(L-24)/2;
   lista(M,894,meio,440,"DESTAQUES EM APREENSÃO","Itens apreendidos pelas equipes (sem munição)",rank(p=>p.u),5);
   lista(M+meio+24,894,meio,440,"PARTICIPAÇÕES EM APREENSÕES","Patrulhas com apreensão",rank(p=>itensDoRSO(p.r).length?1:0),5);
@@ -3681,20 +3700,28 @@ async function exportarFechamentoMensalPNG(meses, atual, mesNome, anoAtual, mesA
       txt(m.sigla.toUpperCase(),x+col/2,base+30,20,i===idx?700:500,i===idx?CLARO:CINZA,"center");
     });
   };
-  grafico(3074,"ATIVIDADE NO ANO",[{nome:"RSO",k:"totalRSO",cor:OURO},{nome:"Patrulhas",k:"patrulhas",cor:"#d9d9d9"}]);
-  grafico(2665,"ILÍCITOS RECOLHIDOS NO ANO",[{nome:"Itens (sem munição)",k:"totalIllicitos",cor:OURO}]);
+  grafico(3214,"ATIVIDADE NO ANO",[{nome:"RSO",k:"totalRSO",cor:OURO},{nome:"Patrulhas",k:"patrulhas",cor:"#d9d9d9"}]);
+  grafico(2805,"ILÍCITOS RECOLHIDOS NO ANO",[{nome:"Itens (sem munição)",k:"totalIllicitos",cor:OURO}]);
 
   // Categorias do mês, da maior para a menor
-  const itens=ITENS_APREENSAO_RSO.filter(i=>contaComoItem(i.chave)).map(i=>({nome:i.nome,v:Number(atual.totais[i.chave]||0)})).sort((a,b)=>b.v-a.v);
-  const soma=itens.reduce((t,i)=>t+i.v,0), maxI=Math.max(1,...itens.map(i=>i.v)), linhas=Math.ceil(itens.length/2), passo=Math.min(68,270/linhas);
-  painel(M,2256,L,385); txt("ITENS DO MÊS POR CATEGORIA",M+34,2312,30,700,BR,"left",undefined,2);
+  const itens=ITENS_APREENSAO_RSO.map(i=>({chave:i.chave,nome:i.nome,v:Number(atual.totais[i.chave]||0)})).sort((a,b)=>contaComoItem(a.chave)-contaComoItem(b.chave)||b.v-a.v);
+  const comuns=itens.filter(i=>contaComoItem(i.chave)), soma=comuns.reduce((t,i)=>t+i.v,0), maxI=Math.max(1,...comuns.map(i=>i.v)), linhas=Math.ceil(itens.length/2), passo=Math.min(68,270/linhas);
+  painel(M,2256,L,525); txt("APREENSÕES DO MÊS POR CATEGORIA",M+34,2312,30,700,BR,"left",undefined,2);
+  // Totais do mês em faixa própria: cada um com sua unidade, fora da escala das barras
+  const tw=(L-68-32)/3;
+  [["DINHEIRO SUJO APREENDIDO",reaisRSO(atual.totais.dinheiroSujo)],["MUNIÇÕES",num(atual.totais.municoes)],["DEMAIS ITENS",num(atual.totalIllicitos)]].forEach(([n,v],i)=>{
+    const x=M+34+i*(tw+16); ret(x,2342,tw,112,i?"#181818":"rgba(212,175,55,.16)",10);
+    txt(n,x+22,2378,19,500,CINZA,"left",tw-44,2); txt(v,x+22,2434,50,700,CLARO,"left",tw-44);
+  });
   const cw=(L-68-60)/2;
   itens.forEach((it,n)=>{
-    const x=M+34+Math.floor(n/linhas)*(cw+60), y=2368+(n%linhas)*passo;
+    const x=M+34+Math.floor(n/linhas)*(cw+60), y=2508+(n%linhas)*passo;
     txt(it.nome,x,y,22,500,it.v?BR:CINZA,"left",cw-170);
-    txt(`${num(it.v)}  ·  ${soma?Math.round(it.v/soma*100):0}%`,x+cw,y,22,700,it.v?CLARO:CINZA,"right");
-    ret(x,y+12,cw,8,"#262626",4); if(it.v) ret(x,y+12,Math.max(8,cw*it.v/maxI),8,OURO,4);
+    const comum=contaComoItem(it.chave);
+    txt(it.chave==="dinheiroSujo"?reaisRSO(it.v):comum?`${num(it.v)}  ·  ${soma?Math.round(it.v/soma*100):0}%`:num(it.v),x+cw,y,22,700,it.v?CLARO:CINZA,"right");
+    ret(x,y+12,cw,8,"#262626",4); if(it.v&&comum) ret(x,y+12,Math.max(8,cw*it.v/maxI),8,OURO,4);
   });
+  ctx.translate(0,140); // espaço ocupado pela faixa de totais
 
   txt(Number(atual.legados||0)>0?`Obs.: ${atual.legados} RSO com apreensões em texto livre não entram na soma por categoria.`:"Totais por categoria conforme as quantidades informadas nos RSO.",M,3514,19,500,CINZA,"left",L);
   txt(`Emitido em ${hoje.toLocaleString("pt-BR")} · Documento de roleplay, sem vínculo institucional com a PMESP.`,M,3548,18,500,CINZA,"left",L);
