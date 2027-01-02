@@ -2064,7 +2064,7 @@ async function decidirSolicitacaoExclusao(id, aprovar){
 // Espelha o .validate de rso/$id para explicar um PERMISSION_DENIED (as regras continuam mandando)
 function problemasRSO(r){
   const p=[], txt=(v,min,max)=>typeof v==="string" && v.length>=min && v.length<=max;
-  const campos={prefixo:[1,50],apreensoes:[1,2000],prisoes:[1,2000]};
+  const campos={prefixo:[1,50],apreensoes:[1,8000],prisoes:[1,2000]};
   for(const [k,[a,b]] of Object.entries(campos)) if(!txt(r[k],a,b)) p.push(`${k}: precisa ter de ${a} a ${b} caracteres`);
   for(const k of ["inicio","final"]) if(!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(r[k]||"")) p.push(`${k}: data/hora ausente ou fora do formato`);
   for(const [k,nome] of POSICOES_RSO){
@@ -2080,7 +2080,7 @@ function problemasRSO(r){
   if("revisadoPor" in r && !txt(r.revisadoPor,1,80)) p.push("revisadoPor: vazio ou com mais de 80 caracteres");
   if(r.itensApreendidos) for(const [k,v] of Object.entries(r.itensApreendidos))
     if(!ITENS_APREENSAO_RSO.some(i=>i.chave===k) || !(typeof v==="number" && v>=1 && v<=999999)) p.push(`itensApreendidos.${k}: não permitido`);
-  const ok=[...POSICOES_RSO.map(x=>x[0]),"prefixo","inicio","final","apreensoes","prisoes","statusRevisao","criado","assina","revisadoEm","revisadoPor","itensApreendidos"];
+  const ok=[...POSICOES_RSO.map(x=>x[0]),"prefixo","inicio","final","apreensoes","prisoes","statusRevisao","criado","assina","revisadoEm","revisadoPor","itensApreendidos","obitos","veiculos"];
   const extra=Object.keys(r).filter(k=>!ok.includes(k)); if(extra.length) p.push(`campo não permitido: ${extra.join(", ")}`);
   return p;
 }
@@ -2251,7 +2251,64 @@ const ETAPAS = ["Dados Gerais","Efetivo","Avaliação (0-10)","Responsável","Pr
 const MEDIA_MINIMA = 6.5;
 let notasOnline = {}, erroEstagio = false, avaliacao = null, enviado = false, buscaEst = "", primeiraLeituraNotas = true;
 const novaAvaliacao = () => ({etapa:0,data:hoje(),dataAvaliacao:hoje(),turno:"",horarioInicio:"",horarioFim:"",duracao:"",chefeBarca:"",funcao:"",estagiario:"",estId:"",estagiarioId:"",estagiarioPersonagemId:"",estagiarioNumero:"",estPatente:"",foiAvaliado:"Sim",notas:{}});
-function avaliar(){ enviado = false; avaliacao ||= novaAvaliacao(); if(!admin && membroAprovado && acessoMembro){ avaliacao.avPatente = acessoMembro.patente || ""; avaliacao.avNome = acessoMembro.nome || ""; } ir("avaliar"); scrollTo(0,0); }
+function avaliar(){ enviado = false; if(!avaliacao){ textoRSOAval = ""; avisoRSOAval = ""; opcoesRSOAval = []; avaliacao = novaAvaliacao(); } if(!admin && membroAprovado && acessoMembro){ avaliacao.avPatente = acessoMembro.patente || ""; avaliacao.avNome = acessoMembro.nome || ""; } ir("avaliar"); scrollTo(0,0); }
+// Preenche a avaliação a partir do RSO. Texto e aviso ficam fora de `avaliacao` (as regras recusam campos extras).
+let textoRSOAval = "", avisoRSOAval = "", opcoesRSOAval = [];
+function estagiariosDoRSO(texto){
+  const conhecidos = [
+    ...estagiarios().filter(p=>p.status!=="Inativo").map(p=>({nome:p.nome,idp:p.cpf,patente:p.patente,numero:p.numero,id:p.id})),
+    ...membros().filter(membroEhEstagiarioROTA).map(m=>({nome:m.nome,idp:m.rg,patente:m.patente,numero:m.estagiarioNumero,id:m.estagiarioId||""}))];
+  const achados = new Map();
+  for(const linha of limparTextoDiscordRSO(texto).split("\n")){
+    const m = linha.match(/^\W*(motorista|encarregado|chefe de barca|respons[aá]vel[^:]*|[2-6]\s*[º°o]?\s*homem|estagi[aá]ri[oa])\s*:\s*(.+)$/i);
+    if(!m) continue;
+    const numero = m[2].match(/\d{3,}/)?.[0], alvo = ` ${normalizarNomeBuscaRSO(m[2].replace(/\bRE\s*:?\s*\d+/i," "))} `;
+    for(const c of conhecidos){
+      const nome = normalizarNomeBuscaRSO(c.nome);
+      if(!nome || !((numero && String(c.idp||"").trim()===numero) || alvo.includes(` ${nome} `))) continue;
+      const chave = String(c.idp||"").trim() || nome;
+      if(!achados.has(chave)) achados.set(chave,{...c,funcao:m[1].toLowerCase().replace(/^./,x=>x.toUpperCase())});
+    }
+  }
+  return [...achados.values()];
+}
+function aplicarEstagiarioDoRSO(c){
+  const a = avaliacao, idp = String(c.idp||"").trim();
+  const vtr = extrairCamposDiscordRSO(textoRSOAval).campos.prefixo || "";
+  Object.assign(a,{estagiario:c.nome,estagiarioId:c.id||"",estagiarioPersonagemId:idp,estId:idp,estagiarioNumero:String(c.numero||""),estPatente:c.patente||a.estPatente,
+    funcao:[c.funcao, vtr && "VTR "+vtr].filter(Boolean).join(" · ").slice(0,80)});
+  opcoesRSOAval = [];
+  avisoRSOAval = `Estagiário: ${c.nome}${idp ? "" : " (cadastro sem ID do personagem: preencha na etapa 2)"}. Confira os campos abaixo.`;
+  desenhar();
+}
+function preencherAvaliacaoPeloRSO(){
+  if(!textoRSOAval.trim()) return alert("Cole o relatório do RSO primeiro.");
+  const a = avaliacao, {campos} = extrairCamposDiscordRSO(textoRSOAval), lido = interpretarRSODoDiscord(textoRSOAval), d = lido.draft || lido.rascunho || {};
+  if(d.inicio){
+    a.data = d.inicio.slice(0,10); a.horarioInicio = d.inicio.slice(11,16);
+    const h = Number(a.horarioInicio.slice(0,2)); a.turno = h<6 ? "Madrugada" : h<12 ? "Manhã" : h<18 ? "Tarde" : "Noite";
+  }
+  if(d.final) a.horarioFim = d.final.slice(11,16);
+  if(d.inicio && d.final){ const min = Math.round((Date.parse(d.final)-Date.parse(d.inicio))/60000); if(min>0) a.duracao = `${Math.floor(min/60)}h ${String(min%60).padStart(2,"0")}min`; }
+  const chefe = String(campos.chefeBarca || campos.responsavel || "").replace(/\bRE\s*:?\s*\d+/i,"").trim().slice(0,80);
+  if(chefe) a.chefeBarca = chefe;
+  // o encarregado é quem envia a avaliação; membro logado continua preenchido pelo próprio login
+  if(chefe && !(!admin && membroAprovado)){
+    const alvo = ` ${normalizarNomeBuscaRSO(chefe)} `, cad = membros().find(m=>m.nome && alvo.includes(` ${normalizarNomeBuscaRSO(m.nome)} `));
+    if(cad){ a.avNome = cad.nome; a.avPatente = cad.patente; }
+  }
+  opcoesRSOAval = estagiariosDoRSO(textoRSOAval);
+  if(opcoesRSOAval.length===1) return aplicarEstagiarioDoRSO(opcoesRSOAval[0]);
+  avisoRSOAval = opcoesRSOAval.length ? "Há mais de um estagiário na viatura. Escolha quem será avaliado:" : "Não encontrei estagiário cadastrado na equipe deste RSO. Informe-o na etapa 2.";
+  desenhar();
+}
+function blocoRSOAval(){
+  return el("div",{className:"card"}, el("strong",{textContent:"Preencher pelo RSO"}),
+    el("textarea",{value:textoRSOAval,rows:6,placeholder:"Cole aqui o relatório do RSO…",oninput:e=>textoRSOAval=e.target.value}),
+    el("div",{className:"acoes"}, botao("Preencher avaliação",preencherAvaliacaoPeloRSO,"pri")),
+    avisoRSOAval ? el("p",{className:"est-hint",textContent:avisoRSOAval}) : null,
+    opcoesRSOAval.length>1 ? el("div",{className:"acoes"}, opcoesRSOAval.map(c=>botao(c.nome,()=>aplicarEstagiarioDoRSO(c)))) : null);
+}
 function telaAvaliar(){
   if(enviado) return [titulo("Avaliar estagiário"), vazio("Avaliação enviada ao administrativo."), botao("Nova avaliação",avaliar,"pri")];
   avaliacao ||= novaAvaliacao();
@@ -2319,6 +2376,7 @@ function formulario(){
   const passos = el("div",{className:"passos"}, ETAPAS.map((n,i) => botao(`${i < e ? "✓ " : ""}${i+1}. ${n}`,() => irEtapa(i), i === e ? "atual" : i < e ? "feito" : "")));
   let corpo;
   if(e === 0) corpo = [titulo("1. Dados do patrulhamento"),
+    blocoRSOAval(),
     rotulo("Data do PTR *",entrada(a,"data",{type:"date"})),
     rotulo("Turno *",escolha(a,"turno",["Manhã","Tarde","Noite","Madrugada"])),
     rotulo("Horário de início *",entrada(a,"horarioInicio",{type:"time"})),
@@ -2766,6 +2824,21 @@ function interpretarApreensoesDiscordRSO(texto){
   for(const c of invalidas) delete itensApreendidos[c];
   return {itensApreendidos,detalhamento,encontrados,naoClassificados,quantidadesInvalidas,semQuantidade,assumidos};
 }
+// Blocos finais do modelo: óbitos, veículos e relato (OBS). "XXXXX" é campo não preenchido.
+function finalDoRSO(texto){
+  const t = limparTextoDiscordRSO(texto);
+  const bloco = (ini, fim) => {
+    const i = t.search(ini); if(i<0) return "";
+    const resto = t.slice(i).replace(ini,""), j = resto.search(fim);
+    return (j<0 ? resto : resto.slice(0,j)).replace(/#?\s*Rela[çc][ãa]o De (?:Mortos|Ve[ií]culos)\s*:(?:\s*\(DESCREVER\)\.?)?/gi,"")
+      .split("\n").map(l=>l.trim()).filter(l=>l && !/^(#+|x{3,}|n\/?a)\.?$/i.test(l)).join("\n");
+  };
+  return {
+    obitos: bloco(/#?-{3,}\s*[ÓO]BITOS\s*-{3,}#?/i, /-{3,}\s*(?:VE[IÍ]CULOS|FIM)/i).slice(0,500),
+    veiculos: bloco(/#?-{3,}\s*VE[IÍ]CULOS[^\n-]*-{3,}#?/i, /#?-{3,}\s*FIM|\n\W*OBS/i).slice(0,500),
+    relato: bloco(/(?:^|\n)\W*(?:OBS|OBSERVA[ÇC][ÕO]ES)\s*:/i, /\n\W*Assina\s*:|🖋|\nSSP /i)
+  };
+}
 function interpretarRSODoDiscord(texto){
   const {campos,data,dataInicio,dataFinal} = extrairCamposDiscordRSO(texto);
   const avisos = [];
@@ -2815,6 +2888,10 @@ function interpretarRSODoDiscord(texto){
     quantidadesInvalidas:apreensoes.quantidadesInvalidas,
     semQuantidade:apreensoes.semQuantidade
   };
+  const extra = finalDoRSO(texto);
+  draft.obitos = extra.obitos; draft.veiculos = extra.veiculos;
+  if(extra.relato) draft.detalhamentoApreensoes = [draft.detalhamentoApreensoes, "OBS: "+extra.relato].filter(Boolean).join("\n\n");
+  if(String(draft.detalhamentoApreensoes).length>6000){ draft.detalhamentoApreensoes = draft.detalhamentoApreensoes.slice(0,6000); avisos.push("O relato passou de 6000 caracteres e foi cortado. Confira o final."); }
   return {draft,avisos,campos,sugestoes,conferenciaApreensoes};
 }
 function painelConferenciaApreensoesRSO(){
@@ -3389,7 +3466,9 @@ function formularioRSO(){
       apreensoes:[
         (Object.keys(itensApreendidos).length ? resumoTextoApreensoes(ITENS_APREENSAO_RSO.filter(item => itensApreendidos[item.chave]).map(item => ({...item,quantidade:itensApreendidos[item.chave]}))) : ""),
         (String(v.detalhamentoApreensoes || "").trim() ? "Detalhamento: " + String(v.detalhamentoApreensoes || "").trim() : "")
-      ].filter(Boolean).join(" | ").slice(0,2000) || "Nenhuma",
+      ].filter(Boolean).join(" | ").slice(0,8000) || "Nenhuma",
+      ...(String(v.obitos || "").trim() ? {obitos:String(v.obitos).trim().slice(0,500)} : {}),
+      ...(String(v.veiculos || "").trim() ? {veiculos:String(v.veiculos).trim().slice(0,500)} : {}),
       ...(Object.keys(itensApreendidos).length ? {itensApreendidos} : {}),
       prisoes:String(v.prisoes).trim().slice(0,2000),
       ...(String(v.assina || "").trim() ? {assina:String(v.assina).trim().slice(0,160)} : {}),
@@ -3444,7 +3523,9 @@ function formularioRSO(){
           )
         ))
       ),
-      rotulo("Outras apreensões / detalhamento (opcional)",el("textarea",{name:"detalhamentoApreensoes",maxLength:1800,rows:3,value:d.detalhamentoApreensoes || "",readOnly:!!rsoImportConferenciaApreensoes,title:rsoImportConferenciaApreensoes?"Detalhamento importado preservado. Para alterá-lo, cancele e importe o texto corrigido novamente.":"",placeholder:"Ex.: 1x pendrive · 1x flipperzero · 259x munição · 18x 9mm",oninput:e=>{d.detalhamentoApreensoes=e.currentTarget.value;}})),
+      rotulo("Óbitos (opcional)",el("textarea",{name:"obitos",maxLength:500,rows:2,value:d.obitos || "",placeholder:"Ex.: 2 óbitos",oninput:e=>{d.obitos=e.currentTarget.value;}})),
+      rotulo("Veículos apreendidos / recuperados (opcional)",el("textarea",{name:"veiculos",maxLength:500,rows:2,value:d.veiculos || "",placeholder:"Ex.: Recuperado: Ferrari Puro Sangue, roxa",oninput:e=>{d.veiculos=e.currentTarget.value;}})),
+      rotulo("Outras apreensões / detalhamento (opcional)",el("textarea",{name:"detalhamentoApreensoes",maxLength:6000,rows:6,value:d.detalhamentoApreensoes || "",readOnly:!!rsoImportConferenciaApreensoes,title:rsoImportConferenciaApreensoes?"Detalhamento importado preservado. Para alterá-lo, cancele e importe o texto corrigido novamente.":"",placeholder:"Ex.: 1x pendrive · 1x flipperzero · 259x munição · 18x 9mm",oninput:e=>{d.detalhamentoApreensoes=e.currentTarget.value;}})),
       rotulo("Prisões *",el("textarea",{name:"prisoes",required:true,maxLength:2000,rows:3,value:d.prisoes || "",placeholder:"Descreva as prisões ou informe ‘Nenhuma’."})),
       rotulo("Assina (opcional)",el("input",{name:"assina",maxLength:160,value:d.assina || "",placeholder:"Ex.: Marco Cunha | 4646"}))
     ),
@@ -4126,7 +4207,8 @@ const rsosLegados = () => rsos().filter(r => !itensDoRSO(r).length && !/^(\s*|\s
 function lerTextoLegadoRSO(texto){
   const t = String(texto||""), corpo = t.match(/Detalhamento:\s*([\s\S]*)$/i)?.[1] || t;
   // texto salvo em uma linha só: recoloca as quebras antes dos cabeçalhos "#...:" e das quantidades
-  const linhas = corpo.includes("\n") ? corpo : corpo.replace(/\s*(#[^:#]*:)\s*/g,"\n$1\n").replace(/(?<!R\$)\s+(?=\d[\d.,]*(?:\s*x\s|\s+[A-Za-zÀ-ú]))/g,"\n");
+  const soItens = corpo.split(/\bOBS(?:ERVA[ÇC][ÕO]ES)?\s*:/i)[0];
+  const linhas = soItens.includes("\n") ? soItens : soItens.replace(/\s*(#[^:#]*:)\s*/g,"\n$1\n").replace(/(?<!R\$)\s+(?=\d[\d.,]*(?:\s*x\s|\s+[A-Za-zÀ-ú]))/g,"\n");
   return {corpo, ...interpretarApreensoesDiscordRSO(linhas)};
 }
 function abrirReprocessamentoRSO(alvo){
@@ -4204,6 +4286,8 @@ function conteudoControleRSO(){
         titulo("Equipe da viatura"),equipe,
         el("div",{className:"rso-grid rso-detalhes"},
           el("div",{className:"rso-dado"},el("small",{textContent:"Apreensões"}),renderApreensoesRSO(r)),
+          r.obitos ? el("div",{className:"rso-dado"},el("small",{textContent:"Óbitos"}),el("p",{className:"rso-texto",textContent:r.obitos})) : null,
+          r.veiculos ? el("div",{className:"rso-dado"},el("small",{textContent:"Veículos apreendidos / recuperados"}),el("p",{className:"rso-texto",textContent:r.veiculos})) : null,
           el("div",{className:"rso-dado"},el("small",{textContent:"Prisões"}),el("p",{className:"rso-texto",textContent:r.prisoes || "—"})),
           el("div",{className:"rso-dado"},el("small",{textContent:"Assina"}),el("p",{className:"rso-texto",textContent:r.assina || "—"}))),
         el("div",{className:"meta rso-meta-revisao",textContent:status === "Revisado" ? `Revisado por ${r.revisadoPor || "administrativo"} · ${r.revisadoEm ? new Date(r.revisadoEm).toLocaleString("pt-BR") : "data não informada"}` : `Enviado em ${r.criado ? new Date(r.criado).toLocaleString("pt-BR") : "data não informada"}`}),
