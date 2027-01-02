@@ -2839,6 +2839,37 @@ function finalDoRSO(texto){
     relato: bloco(/(?:^|\n)\W*(?:OBS|OBSERVA[ÇC][ÕO]ES)\s*:/i, /\n\W*Assina\s*:|🖋|\nSSP /i)
   };
 }
+// Óbitos = número inteiro; veículos = uma linha "Apreendido: x" ou "Recuperado: x". Só isso entra no fechamento.
+const LINHA_VEICULO = /^(Apreendido|Recuperado): \S.*$/;
+function camposContaveisRSO(extra, avisos){
+  let obitos="";
+  if(extra.obitos){
+    const partes=extra.obitos.split("\n").map(l=>/^\s*nenhum/i.test(l)?["0","0"]:l.match(/^\s*(\d{1,3})\s*x?\s*(?:[óo]bitos?|mortos?)?\s*\.?\s*$/i));
+    if(partes.every(Boolean)) obitos=String(partes.reduce((t,m)=>t+Number(m[1]),0));
+    else avisos.push(`Óbitos não entendido (“${extra.obitos.replace(/\n/g," / ")}”). Digite o número.`);
+  }
+  const veiculos=extra.veiculos.split("\n").filter(l=>l && !/^nenhum/i.test(l)).map(l=>{
+    const s=/apreend/i.test(l)?"Apreendido":/recuperad/i.test(l)?"Recuperado":"?";
+    return `${s}: ${l.replace(/\b(?:apreendid|recuperad)[oa]s?\b\s*:?/gi,"").trim()}`;
+  });
+  if(veiculos.length) avisos.push("Confira os veículos: um por linha, marcando Apreendido ou Recuperado.");
+  return {obitos, veiculos:veiculos.join("\n")};
+}
+function editorVeiculosRSO(d){
+  const caixa=el("div",{className:"rotulo"});
+  const linhas=String(d.veiculos||"").split("\n").filter(Boolean).map(l=>{const m=l.match(/^(Apreendido|Recuperado|\?): ?(.*)$/);return m?{s:m[1]==="?"?"":m[1],n:m[2]}:{s:"",n:l};});
+  const oculto=el("input",{type:"hidden",name:"veiculos"});
+  const gravar=()=>{d.veiculos=oculto.value=linhas.filter(x=>x.s||x.n.trim()).map(x=>`${x.s||"?"}: ${x.n.trim()}`).join("\n");};
+  const desenharLinhas=()=>{ caixa.replaceChildren(el("span",{textContent:"Veículos (um por linha)"}),
+    ...linhas.map((x,i)=>{
+      const sel=el("select",{onchange:e=>{x.s=e.target.value;gravar();}},["","Apreendido","Recuperado"].map(v=>el("option",{value:v,textContent:v||"Situação…"})));
+      sel.value=x.s;
+      return el("div",{className:"acoes"},sel,el("input",{value:x.n,maxLength:80,placeholder:"Modelo / cor",oninput:e=>{x.n=e.target.value;gravar();}}),
+        el("button",{type:"button",textContent:"Remover",onclick:()=>{linhas.splice(i,1);gravar();desenharLinhas();}}));
+    }),
+    el("button",{type:"button",textContent:"+ Adicionar veículo",onclick:()=>{linhas.push({s:"",n:""});desenharLinhas();}}), oculto); };
+  gravar(); desenharLinhas(); return caixa;
+}
 function interpretarRSODoDiscord(texto){
   const {campos,data,dataInicio,dataFinal} = extrairCamposDiscordRSO(texto);
   const avisos = [];
@@ -2889,7 +2920,7 @@ function interpretarRSODoDiscord(texto){
     semQuantidade:apreensoes.semQuantidade
   };
   const extra = finalDoRSO(texto);
-  draft.obitos = extra.obitos; draft.veiculos = extra.veiculos;
+  Object.assign(draft, camposContaveisRSO(extra, avisos));
   if(extra.relato) draft.detalhamentoApreensoes = [draft.detalhamentoApreensoes, "OBS: "+extra.relato].filter(Boolean).join("\n\n");
   if(String(draft.detalhamentoApreensoes).length>6000){ draft.detalhamentoApreensoes = draft.detalhamentoApreensoes.slice(0,6000); avisos.push("O relato passou de 6000 caracteres e foi cortado. Confira o final."); }
   return {draft,avisos,campos,sugestoes,conferenciaApreensoes};
@@ -3458,6 +3489,10 @@ function formularioRSO(){
       if(!p) return alert(`O membro selecionado em ${nome} não foi encontrado no Quadro de membros. Atualize a página e tente novamente.`);
       tripulacao[chave] = p;
     }
+    const linhasVeiculo = String(v.veiculos||"").split("\n").filter(Boolean);
+    if(!linhasVeiculo.every(l=>LINHA_VEICULO.test(l))) return alert("Em Veículos, informe o modelo e marque Apreendido ou Recuperado em cada linha.");
+    if(linhasVeiculo.join("\n").length>500) return alert("A lista de veículos passou de 500 caracteres. Encurte as descrições.");
+    if(v.obitos && !/^\d{1,3}$/.test(v.obitos)) return alert("Óbitos deve ser um número inteiro.");
     const registro = {
       ...tripulacao,
       prefixo:String(v.prefixo).trim().slice(0,50),
@@ -3523,8 +3558,8 @@ function formularioRSO(){
           )
         ))
       ),
-      rotulo("Óbitos (opcional)",el("textarea",{name:"obitos",maxLength:500,rows:2,value:d.obitos || "",placeholder:"Ex.: 2 óbitos",oninput:e=>{d.obitos=e.currentTarget.value;}})),
-      rotulo("Veículos apreendidos / recuperados (opcional)",el("textarea",{name:"veiculos",maxLength:500,rows:2,value:d.veiculos || "",placeholder:"Ex.: Recuperado: Ferrari Puro Sangue, roxa",oninput:e=>{d.veiculos=e.currentTarget.value;}})),
+      rotulo("Óbitos (número)",el("input",{name:"obitos",type:"number",min:0,max:999,step:1,value:d.obitos ?? "",placeholder:"0",oninput:e=>{d.obitos=e.currentTarget.value;}})),
+      editorVeiculosRSO(d),
       rotulo("Outras apreensões / detalhamento (opcional)",el("textarea",{name:"detalhamentoApreensoes",maxLength:6000,rows:6,value:d.detalhamentoApreensoes || "",readOnly:!!rsoImportConferenciaApreensoes,title:rsoImportConferenciaApreensoes?"Detalhamento importado preservado. Para alterá-lo, cancele e importe o texto corrigido novamente.":"",placeholder:"Ex.: 1x pendrive · 1x flipperzero · 259x munição · 18x 9mm",oninput:e=>{d.detalhamentoApreensoes=e.currentTarget.value;}})),
       rotulo("Prisões *",el("textarea",{name:"prisoes",required:true,maxLength:2000,rows:3,value:d.prisoes || "",placeholder:"Descreva as prisões ou informe ‘Nenhuma’."})),
       rotulo("Assina (opcional)",el("input",{name:"assina",maxLength:160,value:d.assina || "",placeholder:"Ex.: Marco Cunha | 4646"}))
@@ -3798,7 +3833,7 @@ async function exportarFechamentoMensalPNG(meses, atual, mesNome, anoAtual, mesA
   // Remonta os blocos em paisagem: cabeçalho no topo e duas colunas
   const alto=document.createElement("canvas"); alto.width=canvas.width; alto.height=canvas.height; alto.getContext("2d").drawImage(canvas,0,0);
   {
-    const LW=3016, LH=1994, bx=86, bw=1428;
+    const LW=3016, LH=2250, bx=86, bw=1428;
     canvas.width=LW; canvas.height=LH; // também zera o estado do contexto
     ret(0,0,LW,LH,"#080808");
     const g=ctx.createRadialGradient(LW/2,0,0,LW/2,0,900); g.addColorStop(0,"rgba(212,175,55,.17)"); g.addColorStop(1,"rgba(212,175,55,0)"); ret(0,0,LW,900,g);
@@ -3806,6 +3841,24 @@ async function exportarFechamentoMensalPNG(meses, atual, mesNome, anoAtual, mesA
     const coluna=(x,blocos)=>{let y=520; for(const [sy,h] of blocos){ctx.drawImage(alto,bx,sy,bw,h,x,y,bw,h); y+=h+24;}};
     coluna(60,[[528,344],[892,404],[2676,532]]);                        // apreensões, armamentos, categorias
     coluna(60+bw+40,[[1314,448],[1778,328],[2122,328],[2466,188]]);     // destaques, dinheiro, patrulhas, totais
+    // Óbitos e veículos: soma só o formato contável; por patrulha, sem repetir reenvio
+    const porPatrulha=new Map(); let fora=0;
+    for(const r of atual.registros||[]){
+      const k=chavePatrulhaRSO(r), p=porPatrulha.get(k)||{o:0,v:new Map()};
+      const o=String(r.obitos??""), ls=String(r.veiculos||"").split("\n").filter(Boolean);
+      if((o && !/^\d{1,3}$/.test(o)) || !ls.every(l=>LINHA_VEICULO.test(l))) fora++;
+      if(/^\d{1,3}$/.test(o)) p.o=Math.max(p.o,Number(o));
+      for(const l of ls) if(LINHA_VEICULO.test(l)) p.v.set(l.toLowerCase(),l);
+      porPatrulha.set(k,p);
+    }
+    const mortos=[...porPatrulha.values()].reduce((t,p)=>t+p.o,0), veic=[...porPatrulha.values()].flatMap(p=>[...p.v.values()]);
+    const qtd=s=>veic.filter(l=>l.startsWith(s)).length;
+    painel(60,1906,LW-120,220);
+    [["ÓBITOS",mortos],["VEÍCULOS APREENDIDOS",qtd("Apreendido")],["VEÍCULOS RECUPERADOS",qtd("Recuperado")]].forEach(([n,v],i)=>{
+      const x=94+i*400; txt(n,x,1965,22,500,CINZA,"left",370,2); txt(num(v),x,2062,90,700,CLARO,"left",370);});
+    veic.slice(0,8).forEach((l,i)=>txt(l,1320+(i%2)*810,1955+Math.floor(i/2)*38,23,500,BR,"left",780));
+    if(veic.length>8) txt(`+ ${veic.length-8} veículo(s)`,1320,2107,20,500,CINZA);
+    if(fora) txt(`${fora} RSO com óbitos/veículos em texto livre ficaram fora desta conta.`,94,2105,20,500,CINZA,"left",1180);
     ctx.drawImage(alto,bx,3224,bw,72,60,LH-118,bw,72);
     ctx.strokeStyle="rgba(212,175,55,.45)"; ctx.lineWidth=2; ctx.strokeRect(28,28,LW-56,LH-56);
     ctx.strokeStyle=CLARO; ctx.lineWidth=6;
