@@ -2720,12 +2720,13 @@ function categoriaApreensaoDiscordRSO(nome){
   // Categorias específicas vêm antes das genéricas para evitar colisões.
   if(tem("dinheiro sujo","dinheiro ilicito")) return "dinheiroSujo";
   if(tem("lockpick","lock pick")) return "lockpick";
+  if(/(^| )cal(ibre)? ?\.? ?\d/.test(n) && !/revol|pistola|rifle|fuzil|submetral|taurus|glock|apx/.test(n)) return "municoes";
   if(tem("chave mestra","chave mestre","chaves mestra","chaves mestre","chaves mestras")) return "chaveMestra";
   if(tem("municao","municoes","municao de rifle","municao de submetralhadora","municoes de rifle","municoes de submetralhadora") ||
      regex(/(^| )(?:5\s*56\s*m{0,2}|7\s*62\s*m{0,2}|9\s*m{1,2}|calibre\s*40)( |$)/)) return "municoes";
   if(tem("coca","cocainas","cocaina","maconha","marijuana","erva","crack","lsd","folha de maconha","folhas de maconha")) return "drogas";
-  if(tem("dispositivo hacker","taco","enforca gato","inforca gato","enforca-gato","inforca-gato","corda","corpo de arma","peca de arma","pecas de arma")) return "ilicitosGerais";
-  if(tem("bomba","bombas","explosivo","explosivos") || /(^| )c4( |$)/.test(n) || compacto.includes("explosivo")) return "c4";
+  if(tem("fogos de artificio","dispositivo hacker","taco","enforca gato","inforca gato","enforca-gato","inforca-gato","corda","corpo de arma","peca de arma","pecas de arma")) return "ilicitosGerais";
+  if(tem("dinamite","dinamites","bomba","bombas","explosivo","explosivos") || /(^| )c4( |$)/.test(n) || compacto.includes("explosivo")) return "c4";
   if(tem("submetralhadora","sub metralhadora","smg","macaquinha","mac 10","mac 10","mp5","mp5k","uzi","micro uzi","mpx","sig sauer","mk2")) return "subMetralhadora";
   if(tem("pistola","pistolas","taurus","taurus pt82","pt82","apx","glock","glock17","glock 17","five seven","fiveseven","revolver","revolve","38" ) || /(^| )38( |$)/.test(n)) return "pistola";
   if(tem("rifle","rifles","fuzis","carabina","imbel","parafal","fuzil","scar","scar h","scar l","g3","g36","m4","m4a1","ar15","ar 15","ak","ak47","ak 47","ak103","ak 103","fal","aug","famas","groza","tavor","tar21","tar 21")) return "rifle";
@@ -2742,7 +2743,7 @@ function interpretarApreensoesDiscordRSO(texto){
   for(let l of linhas){
     l = l.trim();
     if(/^#|^rela[cç][aã]o\b|:\s*$/i.test(l)){ secao=normalizarRSO(l); continue; }
-    l = l.replace(/^[-•*>\s]+|[,.;\s]+$/g,"").replace(/\s+e$/i,"");
+    l = l.replace(/^[-•*>\s]+|[,.;\/\s]+$/g,"").replace(/\s+e$/i,"");
     if(!l || /^(x{3,}|n\/?a|nenhum[ao]?|nada|-+)$/i.test(l)) continue;
     let q, nome, m;
     if((m=l.match(/R\$\s*(\d[\d.,\s]*)/i))){ q=Number(m[1].replace(/,\d{2}$/,"").replace(/\D/g,"")); nome="Dinheiro Sujo"; }
@@ -2750,6 +2751,7 @@ function interpretarApreensoesDiscordRSO(texto){
     else { q=1; nome=l.replace(/^arma\s+/i,""); }
     if(!q && m) continue;
     let chave = nome ? categoriaApreensaoDiscordRSO(nome) : "";
+    if(nome && /munic/.test(secao)) chave="municoes";
     if(!chave && /mobiliari/.test(secao)) chave="itensMobiliarios";
     if(!chave && /droga/.test(secao)) chave="drogas";
     if(!nome || !Number.isSafeInteger(q) || q>999999){
@@ -4123,7 +4125,8 @@ function telaBaudeIllicitos(){
 const rsosLegados = () => rsos().filter(r => !itensDoRSO(r).length && !/^(\s*|\s*nenhuma?\.?\s*)$/i.test(String(r.apreensoes||"")));
 function lerTextoLegadoRSO(texto){
   const t = String(texto||""), corpo = t.match(/Detalhamento:\s*([\s\S]*)$/i)?.[1] || t;
-  const linhas = corpo.includes("\n") ? corpo : corpo.replace(/(?<!R\$)\s+(?=\d[\d.,]*(?:\s*x)?\s+[A-Za-zÀ-ú])/g,"\n");
+  // texto salvo em uma linha só: recoloca as quebras antes dos cabeçalhos "#...:" e das quantidades
+  const linhas = corpo.includes("\n") ? corpo : corpo.replace(/\s*(#[^:#]*:)\s*/g,"\n$1\n").replace(/(?<!R\$)\s+(?=\d[\d.,]*(?:\s*x\s|\s+[A-Za-zÀ-ú]))/g,"\n");
   return {corpo, ...interpretarApreensoesDiscordRSO(linhas)};
 }
 function abrirReprocessamentoRSO(alvo){
