@@ -2718,25 +2718,27 @@ function categoriaApreensaoDiscordRSO(nome){
   const regex = re => re.test(n);
 
   // Categorias específicas vêm antes das genéricas para evitar colisões.
-  if(tem("dinheiro sujo")) return "dinheiroSujo";
+  if(tem("dinheiro sujo","dinheiro ilicito")) return "dinheiroSujo";
   if(tem("lockpick","lock pick")) return "lockpick";
-  if(tem("chave mestra","chave mestre")) return "chaveMestra";
+  if(tem("chave mestra","chave mestre","chaves mestra","chaves mestre","chaves mestras")) return "chaveMestra";
   if(tem("municao","municoes","municao de rifle","municao de submetralhadora","municoes de rifle","municoes de submetralhadora") ||
      regex(/(^| )(?:5\s*56\s*m{0,2}|7\s*62\s*m{0,2}|9\s*m{1,2}|calibre\s*40)( |$)/)) return "municoes";
   if(tem("coca","cocainas","cocaina","maconha","marijuana","erva","crack","lsd","folha de maconha","folhas de maconha")) return "drogas";
-  if(tem("taco","enforca gato","inforca gato","enforca-gato","inforca-gato","corda","corpo de arma","peca de arma","pecas de arma")) return "ilicitosGerais";
+  if(tem("dispositivo hacker","taco","enforca gato","inforca gato","enforca-gato","inforca-gato","corda","corpo de arma","peca de arma","pecas de arma")) return "ilicitosGerais";
   if(tem("bomba","bombas","explosivo","explosivos") || /(^| )c4( |$)/.test(n) || compacto.includes("explosivo")) return "c4";
   if(tem("submetralhadora","sub metralhadora","smg","macaquinha","mac 10","mac 10","mp5","mp5k","uzi","micro uzi","mpx","sig sauer","mk2")) return "subMetralhadora";
   if(tem("pistola","pistolas","taurus","taurus pt82","pt82","apx","glock","glock17","glock 17","five seven","fiveseven","revolver","revolve","38" ) || /(^| )38( |$)/.test(n)) return "pistola";
   if(tem("rifle","rifles","fuzis","carabina","imbel","parafal","fuzil","scar","scar h","scar l","g3","g36","m4","m4a1","ar15","ar 15","ak","ak47","ak 47","ak103","ak 103","fal","aug","famas","groza","tavor","tar21","tar 21")) return "rifle";
-  if(tem("item mobiliario","itens mobiliarios","item roubado de casa","itens roubados de casa","brinco","brincos","vestido","vestidos","computador","pc","monitor","tela","pulseira","pulseiras","relogio","relogios","televisao","televisoes","tv","bastao de ferro","par de sapatos","caixa de joias","caixas de joias")) return "itensMobiliarios";
+  if(tem("colar","colares","bolsa","bolsas","item mobiliario","itens mobiliarios","item roubado de casa","itens roubados de casa","brinco","brincos","vestido","vestidos","computador","pc","monitor","tela","pulseira","pulseiras","relogio","relogios","televisao","televisoes","tv","bastao de ferro","par de sapatos","caixa de joias","caixas de joias")) return "itensMobiliarios";
   return "";
 }
 function interpretarApreensoesDiscordRSO(texto){
   const detalhamento = String(texto||"").replace(/\r/g,"").split("\n").map(l=>l.trim()).filter(Boolean).join("\n");
   const itensApreendidos={}, encontrados=[], naoClassificados=[], quantidadesInvalidas=[], semQuantidade=[], assumidos=[];
   const invalidas=new Set(); let secao="";
-  const linhas = limparTextoDiscordRSO(detalhamento).split("\n").flatMap(l=>l.split(/\s*[|;]\s*|,\s+|\s+(?=\d[\d.]*\s*[x×]\s)|\s+(?=R\$)/i));
+  const bruto = limparTextoDiscordRSO(detalhamento);
+  // relato colado em uma linha só: separa antes de cada quantidade (sem quebrar calibres como 5.7X28M)
+  const linhas = (bruto.includes("\n") ? bruto : bruto.replace(/(?<!R\$)\s+(?=\d[\d.,]*(?:\s*x)?\s+[A-Za-zÀ-ú])/g,"\n")).split("\n").flatMap(l=>l.split(/\s*[|;]\s*|,\s+|\s+(?=\d[\d.]*\s*[x×]\s)|\s+(?=R\$)/i));
   for(let l of linhas){
     l = l.trim();
     if(/^#|^rela[cç][aã]o\b|:\s*$/i.test(l)){ secao=normalizarRSO(l); continue; }
@@ -4121,15 +4123,17 @@ function telaBaudeIllicitos(){
 const rsosLegados = () => rsos().filter(r => !itensDoRSO(r).length && !/^(\s*|\s*nenhuma?\.?\s*)$/i.test(String(r.apreensoes||"")));
 function lerTextoLegadoRSO(texto){
   const t = String(texto||""), corpo = t.match(/Detalhamento:\s*([\s\S]*)$/i)?.[1] || t;
-  const linhas = corpo.includes("\n") ? corpo : corpo.replace(/(?<!R\$)\s+(?=\d[\d.]*\s*(?:x\s*)?[A-Za-zÀ-ú])/g,"\n");
+  const linhas = corpo.includes("\n") ? corpo : corpo.replace(/(?<!R\$)\s+(?=\d[\d.,]*(?:\s*x)?\s+[A-Za-zÀ-ú])/g,"\n");
   return {corpo, ...interpretarApreensoesDiscordRSO(linhas)};
 }
-function abrirReprocessamentoRSO(){
-  const fichas = rsosLegados().map(r => {
+function abrirReprocessamentoRSO(alvo){
+  const fichas = (alvo || rsosLegados()).map(r => {
     const lido = lerTextoLegadoRSO(r.apreensoes);
-    const marcar = el("input",{type:"checkbox",checked:Object.keys(lido.itensApreendidos).length>0 && !lido.naoClassificados.length && !lido.quantidadesInvalidas.length});
-    const campos = ITENS_APREENSAO_RSO.map(item => ({item, input:el("input",{type:"number",min:0,max:999999,step:1,value:lido.itensApreendidos[item.chave] ?? ""})}));
+    const marcar = el("input",{type:"checkbox",checked:!!alvo || Object.keys(lido.itensApreendidos).length>0 && !lido.naoClassificados.length && !lido.quantidadesInvalidas.length});
+    const campos = ITENS_APREENSAO_RSO.map(item => ({item, input:el("input",{type:"number",min:0,max:999999,step:1,value:(alvo ? r.itensApreendidos?.[item.chave] : lido.itensApreendidos[item.chave]) ?? ""})}));
+    const difere = alvo ? ITENS_APREENSAO_RSO.filter(i=>(r.itensApreendidos?.[i.chave]||0)!==(lido.itensApreendidos[i.chave]||0)).map(i=>`${i.nome}: salvo ${r.itensApreendidos?.[i.chave]||0}, texto ${lido.itensApreendidos[i.chave]||0}`) : [];
     const avisos = [
+      difere.length ? "Diferenças: " + difere.join("; ") : "",
       lido.naoClassificados.length ? "Não classificados: " + lido.naoClassificados.map(x=>`${x.quantidade} ${x.nome}`).join(", ") : "",
       lido.assumidos.length ? "Considerei 1 para: " + lido.assumidos.join(", ") : "",
       lido.quantidadesInvalidas.length ? "Há quantidades inválidas ou acima de 999999." : ""].filter(Boolean).join(" · ");
@@ -4160,7 +4164,7 @@ function abrirReprocessamentoRSO(){
     salvarBtn.disabled = false;
     alert(`${ok} RSO atualizado(s).`);
   },"pri");
-  dlg.append(el("h3",{textContent:`Reprocessar RSO antigos (${fichas.length})`}),
+  dlg.append(el("h3",{textContent:alvo ? "Corrigir apreensões" : `Reprocessar RSO antigos (${fichas.length})`}),
     el("p",{className:"est-hint",textContent:"Confira cada quantidade com o texto original antes de salvar. Só os marcados são gravados."}),
     ...fichas.map(f=>f.caixa), el("div",{className:"acoes"},salvarBtn,botao("Fechar",fechar)));
   dlg.addEventListener("cancel",e=>{e.preventDefault();fechar();});
@@ -4211,6 +4215,7 @@ function conteudoControleRSO(){
             else { atualizado.revisadoEm=Date.now(); atualizado.revisadoPor=autorAtual().nome; }
             await salvar("rso/"+r.id,atualizado);
           },"pri"),
+          botao("Corrigir apreensões",() => abrirReprocessamentoRSO([r])),
           botao(podeAutorizarExclusoes() ? "Excluir RSO" : "Solicitar exclusão do RSO",() => confirm(podeAutorizarExclusoes() ? "Excluir definitivamente este RSO? Esta ação não pode ser desfeita." : "Enviar solicitação para excluir este RSO? A remoção só ocorrerá após autorização.") && salvar("rso/"+r.id,null))));
       return detalhes;
     }) : [vazio("Nenhum RSO corresponde aos filtros.")]));
